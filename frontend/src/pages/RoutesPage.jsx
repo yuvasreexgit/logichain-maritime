@@ -5,13 +5,14 @@ import api from '../api'
 import { useFetch, fmt, fmtUsd } from '../utils'
 import { Card, ErrorBanner, Empty, PortSelect } from '../components/ui'
 import WorldMap from '../components/WorldMap'
+import { GRID, AXIS, TOOLTIP, LEGEND, SERIES } from '../chartTheme'
 
-const ROUTE_COLORS = ['#0d9488', '#7c3aed', '#0ea5e9', '#f59e0b', '#e11d48']
+const ROUTE_COLORS = ['#22D3EE', '#A78BFA', '#38BDF8', '#FBBF24', '#FB7185']
 const AVOIDS = [
   { key: 'suez', label: 'Suez Canal' }, { key: 'panama', label: 'Panama Canal' },
   { key: 'red_sea', label: 'Red Sea (security)' }, { key: 'malacca', label: 'Strait of Malacca' },
 ]
-const LEG_COLORS = ['#0d9488', '#0ea5e9', '#7c3aed', '#f59e0b', '#e11d48', '#10b981', '#3b5b86']
+const LEG_COLORS = ['#22D3EE', '#38BDF8', '#A78BFA', '#FBBF24', '#FB7185', '#34D399', '#2DD4BF']
 
 function VoyageTab({ ports }) {
   const [f, setF] = useState({ origin: 'CNSHA', destination: 'NLRTM', vessel_type: 'container', teu_capacity: 14000, speed_kn: 16, objective: 'balanced', avoid: [] })
@@ -141,15 +142,15 @@ function VoyageTab({ ports }) {
               <>
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={tradeoff} margin={{ top: 6, right: 6, left: -12, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e3e9f1" />
-                    <XAxis dataKey="speed_kn" tick={{ fontSize: 11 }} unit=" kn" />
-                    <YAxis yAxisId="l" tick={{ fontSize: 11 }} />
-                    <YAxis yAxisId="r" orientation="right" tick={{ fontSize: 11 }} />
-                    <Tooltip formatter={(v, n) => [fmt(v, 1), n]} labelFormatter={(l) => `${l} knots`} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Line yAxisId="l" type="monotone" dataKey="co2_t" name="CO₂ (t)" stroke="#10b981" strokeWidth={2} dot={false} />
-                    <Line yAxisId="l" type="monotone" dataKey="cost_k" name="Cost ($k)" stroke="#7c3aed" strokeWidth={2} dot={false} />
-                    <Line yAxisId="r" type="monotone" dataKey="duration_days" name="Days" stroke="#0ea5e9" strokeWidth={2} dot={false} />
+                    <CartesianGrid {...GRID} />
+                    <XAxis dataKey="speed_kn" {...AXIS} unit=" kn" />
+                    <YAxis yAxisId="l" {...AXIS} axisLine={false} />
+                    <YAxis yAxisId="r" orientation="right" {...AXIS} axisLine={false} />
+                    <Tooltip {...TOOLTIP} formatter={(v, n) => [fmt(v, 1), n]} labelFormatter={(l) => `${l} knots`} />
+                    <Legend {...LEGEND} />
+                    <Line yAxisId="l" type="monotone" dataKey="co2_t" name="CO₂ (t)" stroke={SERIES.emerald} strokeWidth={2} dot={false} />
+                    <Line yAxisId="l" type="monotone" dataKey="cost_k" name="Cost ($k)" stroke={SERIES.violet} strokeWidth={2} dot={false} />
+                    <Line yAxisId="r" type="monotone" dataKey="duration_days" name="Days" stroke={SERIES.cyan} strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
                 <div className="small muted">Fuel burn scales roughly with speed³ — slowing down a few knots cuts CO₂ sharply at the cost of transit time.</div>
@@ -231,7 +232,7 @@ function MultiStopTab({ ports }) {
             <div className="grid grid-3 mt" style={{ gap: 10 }}>
               <div className="stat-box"><div className="k">Optimised distance</div><div className="v">{fmt(res.total_distance_nm)} nm</div></div>
               <div className="stat-box"><div className="k">Naive order distance</div><div className="v">{fmt(res.naive_distance_nm)} nm</div></div>
-              <div className="stat-box"><div className="k">Saving</div><div className="v" style={{ color: '#10b981' }}>{fmt(res.saving_pct, 1)}%</div></div>
+              <div className="stat-box"><div className="k">Saving</div><div className="v" style={{ color: '#34D399' }}>{fmt(res.saving_pct, 1)}%</div></div>
             </div>
           </Card>
         )}

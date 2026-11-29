@@ -1,6 +1,7 @@
-import { WifiOff, AlertTriangle, X, Inbox } from 'lucide-react'
+import { WifiOff, AlertTriangle, X } from 'lucide-react'
 import { isOffline, errorMessage } from '../api'
-import { STATUS_LABELS } from '../utils'
+import { useEffect, useRef, useState } from 'react'
+import { STATUS_LABELS, fmt } from '../utils'
 import { BobbingShip } from './Ships'
 
 export function ErrorBanner({ error, onRetry }) {
@@ -30,10 +31,35 @@ export function Loading({ label = 'Loading…' }) {
   return <div className="loading" role="status"><BobbingShip size={58} /><span>{label}</span></div>
 }
 
-export function Empty({ icon: Icon = Inbox, children }) {
+/** Message in a bottle, half awash, riding the swell — the default empty-state illustration. */
+function MessageBottle() {
+  return (
+    <svg className="empty-bottle" viewBox="0 0 64 40" aria-hidden="true">
+      <defs>
+        <clipPath id="eb-above"><rect x="0" y="0" width="64" height="26.5" /></clipPath>
+        <clipPath id="eb-below"><rect x="0" y="26.5" width="64" height="14" /></clipPath>
+      </defs>
+      <g className="eb-bob">
+        {[['eb-above', 1], ['eb-below', 0.32]].map(([clip, o]) => (
+          <g key={clip} clipPath={`url(#${clip})`} opacity={o} transform="rotate(-13 32 22)">
+            <path d="M15 15.5 H38 Q42 15.5 43.5 18.5 H50.5 V25.5 H43.5 Q42 28.5 38 28.5 H15 Q8.5 28.5 8.5 22 Q8.5 15.5 15 15.5 Z"
+              fill="rgba(34,211,238,.08)" stroke="#67E8F9" strokeWidth="1.2" strokeLinejoin="round" />
+            <rect x="50.5" y="19" width="5" height="6" rx="1.2" fill="#B08968" stroke="rgba(0,0,0,.25)" strokeWidth=".6" />
+            <path d="M15.5 19 H33 Q35 22 33 25 H15.5 Q13.5 22 15.5 19 Z" fill="#F4F1E8" opacity=".82" />
+            <path d="M24 19 V25" stroke="#D8343B" strokeWidth="1.2" opacity=".8" />
+            <path d="M12 18.5 Q14 17 17 17" stroke="rgba(255,255,255,.55)" strokeWidth=".9" fill="none" strokeLinecap="round" />
+          </g>
+        ))}
+      </g>
+      <path className="eb-sea" d="M0 27 q4 -2.2 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0" fill="none" stroke="rgba(34,211,238,.5)" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function Empty({ icon: Icon, children }) {
   return (
     <div className="empty">
-      <div className="empty-ico"><Icon size={26} /></div>
+      {Icon ? <div className="empty-ico empty-buoy"><Icon size={26} /></div> : <MessageBottle />}
       <div>{children}</div>
       <svg className="empty-wave" viewBox="0 0 120 10" aria-hidden="true">
         <path d="M0 5 q7.5 -4 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
@@ -117,4 +143,33 @@ export function PortSelect({ ports, value, onChange, placeholder = 'Select port'
       ))}
     </select>
   )
+}
+
+/**
+ * A number that counts to its new value (and flashes up/down) — but only while `animate` is true,
+ * e.g. right after a repositioning plan is executed. Otherwise it just shows the value.
+ */
+export function CountUp({ value, animate = false, format = fmt, duration = 1100 }) {
+  const [shown, setShown] = useState(value)
+  const [dir, setDir] = useState(null)
+  const prev = useRef(value)
+  useEffect(() => {
+    const from = prev.current
+    prev.current = value
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (!animate || reduced || from == null || value == null || from === value) { setShown(value); return undefined }
+    setDir(value > from ? 'up' : 'down')
+    let raf = 0
+    const t0 = performance.now()
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / duration)
+      const e = 1 - (1 - k) ** 3
+      setShown(from + (value - from) * e)
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    const clear = setTimeout(() => setDir(null), duration + 1400)
+    return () => { cancelAnimationFrame(raf); clearTimeout(clear) }
+  }, [value]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <span className={`countup${dir ? ` cu-${dir}` : ''}`}>{format(shown)}</span>
 }

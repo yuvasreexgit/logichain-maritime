@@ -1,0 +1,297 @@
+/* ==========================================================================
+   Delight pass — small, specific, sea-going details.
+   Everything is transform/opacity keyframes on inline SVG; JS only schedules rare events,
+   tweens real vessel positions, and toggles classes. Hidden tabs pause; reduced motion = still.
+   ========================================================================== */
+
+/* Real navigation lights burn steady — only a faint atmospheric scintillation, never a blink. */
+.nav-light { animation: scint 5.5s ease-in-out infinite; }
+.nl-green { animation-delay: -1.7s; }
+.nl-red { animation-delay: -3.1s; }
+@keyframes scint { 0%, 100% { opacity: 1; } 38% { opacity: .84; } 52% { opacity: .97; } 70% { opacity: .88; } }
+
+/* ---------------------------------------------------------------- login: living sea */
+.scene[data-hidden] *, .scene[data-hidden] *::before, .scene[data-hidden] *::after { animation-play-state: paused !important; }
+.scene-stars { translate: calc(var(--mx, 0) * 3px) calc(var(--my, 0) * 2px); transition: translate 2s var(--ease); }
+.scene-lighthouse { translate: calc(var(--mx, 0) * -5px) 0; transition: translate 1.8s var(--ease); }
+.scene-sea .wave-layer { left: -32px; right: -32px; width: auto; transition: translate 1.6s var(--ease); }
+.scene-sea .w1 { translate: calc(var(--mx, 0) * -3px) 0; }
+.scene-sea .w2 { translate: calc(var(--mx, 0) * -5px) 0; }
+.scene-sea .w3 { translate: calc(var(--mx, 0) * -8px) 0; }
+.scene-sea .w4 { translate: calc(var(--mx, 0) * -12px) 0; }
+.scene-sea .w5 { translate: calc(var(--mx, 0) * -17px) 0; }
+
+.lane { position: absolute; left: 0; height: 0; width: var(--w); translate: calc(var(--mx, 0) * var(--par, 0px)) 0; transition: translate 1.5s var(--ease); }
+.lane-mover { position: absolute; left: 0; top: 0; width: 100%; height: 0; will-change: transform;
+  animation: lane-cross var(--dur) linear infinite; animation-delay: var(--delay); }
+.lane-mover.rtl { animation-direction: reverse; }
+@keyframes lane-cross { from { transform: translateX(-100%); } to { transform: translateX(100vw); } }
+
+/* far: hull-up on the horizon, small, slow, hazy */
+.lane-far { top: calc(73% + 2px); --w: 270px; --dur: 330s; --delay: -205s; --par: -2px; opacity: .58; }
+/* mid: tanker heading west */
+.lane-mid { top: 77.6%; --w: 530px; --dur: 235s; --delay: -112s; --par: -5px; opacity: .86; z-index: 2; }
+/* near: the big box ship + tug */
+.lane-near { top: 85.5%; --w: clamp(576px, 57.6vw, 816px); --dur: 158s; --delay: -46s; --par: -10px; z-index: 3; }
+.lane-fisher { top: 93%; left: 5%; --w: 92px; --par: -14px; z-index: 4; }
+.fisher-drift { position: absolute; left: 0; top: 0; width: 100%; animation: fisher-drift 46s ease-in-out infinite alternate; }
+@keyframes fisher-drift { from { transform: translateX(-6px); } to { transform: translateX(10px); } }
+
+.vessel { position: absolute; left: 0; top: 0; width: 100%; }
+.vessel-water, .vessel-heave, .vessel-pitch, .vessel-ship { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.vessel-heave { animation: heave var(--hv, 6.4s) ease-in-out infinite alternate; }
+.vessel-pitch { animation: pitch var(--pt-dur, 8.8s) ease-in-out infinite alternate; }
+@keyframes heave { from { transform: translateY(-.9%); } to { transform: translateY(1.3%); } }
+@keyframes pitch { from { transform: rotate(calc(var(--pt, .45deg) * -1)); } to { transform: rotate(var(--pt, .45deg)); } }
+.vessel.tug { left: 71%; width: 16%; top: 10px; --hv: 3.3s; --pt: 1.5deg; --pt-dur: 4.1s; }
+.vessel.fisher { --hv: 2.7s; --pt: 3.4deg; --pt-dur: 3.6s; }
+.lane-far .vessel-pitch { animation-duration: 11s; }
+
+.foam { animation: foam var(--flow, 1.6s) linear infinite; }
+.foam.f2 { animation-duration: calc(var(--flow, 1.6s) * 1.3); }
+.foam.f3 { animation-duration: calc(var(--flow, 1.6s) * .8); }
+@keyframes foam { to { stroke-dashoffset: calc(var(--dl, 20px) * -1); } }
+.bow-wave { animation: bowfoam 2.3s ease-in-out infinite alternate; }
+@keyframes bowfoam { from { opacity: .55; } to { opacity: 1; } }
+.refl { transform-box: fill-box; transform-origin: center; animation: shimmer 2.7s ease-in-out infinite; }
+@keyframes shimmer {
+  0%, 100% { transform: scaleX(.55) translateX(-8%); }
+  35% { transform: scaleX(1.35) translateX(6%); }
+  70% { transform: scaleX(.85) translateX(-3%); }
+}
+.lap ellipse { transform-box: fill-box; transform-origin: center; opacity: 0; animation: lap 4.6s ease-out infinite; }
+.lap .lap2 { animation-delay: -2.3s; }
+@keyframes lap { 0% { transform: scale(.72); opacity: .45; } 100% { transform: scale(1.3); opacity: 0; } }
+.smoke circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: puff 11s linear infinite; }
+@keyframes puff {
+  0% { transform: translate(0, 0) scale(.45); opacity: 0; }
+  12% { opacity: .5; }
+  100% { transform: translate(var(--px), var(--py)) scale(3.4); opacity: 0; }
+}
+.fb-lantern { transform-box: view-box; transform-origin: 33px 16px; animation: lantern 3.1s ease-in-out infinite alternate; }
+@keyframes lantern { from { transform: rotate(-8deg); } to { transform: rotate(7deg); } }
+.fb-glow { animation: flame 4.3s steps(1, end) infinite; }
+@keyframes flame { 0% { opacity: 1; } 21% { opacity: .82; } 24% { opacity: .96; } 57% { opacity: .88; } 61% { opacity: 1; } 83% { opacity: .9; } }
+
+/* rare moments */
+.ev { position: absolute; pointer-events: none; z-index: 3; }
+.ev-inner { position: absolute; left: 0; top: 0; width: 160px; height: 72px; transform: translate(-50%, -100%) scale(var(--s, 1)); transform-origin: 50% 100%; }
+.whale-clip, .dol-clip { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; overflow: hidden; }
+.whale-back { position: absolute; left: 28px; bottom: 0; width: 110px; height: 30px; transform: translate(-22px, 105%); animation: whale-back 3.3s cubic-bezier(.45, .05, .4, 1) .25s forwards; }
+@keyframes whale-back {
+  0% { transform: translate(-22px, 105%) rotate(4deg); }
+  30% { transform: translate(-6px, 30%) rotate(0deg); }
+  62% { transform: translate(12px, 38%) rotate(-2deg); }
+  100% { transform: translate(30px, 110%) rotate(-7deg); }
+}
+.whale-fluke { position: absolute; left: 58px; bottom: -2px; width: 62px; height: 40px; transform-origin: 50% 100%; transform: translateY(112%); animation: whale-fluke 3.9s cubic-bezier(.4, 0, .3, 1) 3.5s forwards; }
+@keyframes whale-fluke {
+  0% { transform: translateY(112%) rotate(-10deg); }
+  26% { transform: translateY(14%) rotate(3deg); }
+  40% { transform: translateY(2%) rotate(-4deg); }
+  52% { transform: translateY(0) rotate(5.5deg); }
+  63% { transform: translateY(2%) rotate(-1deg); }
+  82% { transform: translateY(30%) rotate(2deg); }
+  100% { transform: translateY(114%) rotate(0deg); }
+}
+.whale-blow { position: absolute; left: 114px; bottom: 8px; }
+.whale-blow i { position: absolute; left: 0; top: 0; width: 3px; height: 3px; border-radius: 50%; background: rgba(226, 240, 250, .75); opacity: 0; animation: blow 1.9s ease-out forwards; }
+@keyframes blow {
+  0% { transform: translate(0, 0) scale(.6); opacity: 0; }
+  14% { opacity: .85; }
+  100% { transform: translate(var(--bx), var(--by)) scale(2.4); opacity: 0; }
+}
+.whale-drips { position: absolute; left: 58px; bottom: 33px; width: 62px; }
+.whale-drips i { position: absolute; top: 0; width: 1.6px; height: 3px; border-radius: 1px; background: rgba(226, 240, 250, .8); opacity: 0; animation: drip .8s ease-in forwards; }
+@keyframes drip { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: .9; } 100% { transform: translateY(32px); opacity: 0; } }
+.whale-ripples { position: absolute; left: 0; bottom: -10px; width: 160px; height: 20px; overflow: visible; }
+.whale-ripples .rp { fill: none; stroke: rgba(165, 243, 252, .55); stroke-width: .8; transform-box: fill-box; transform-origin: center; opacity: 0; animation: ripple 3s ease-out forwards; }
+.rp1 { animation-delay: .45s !important; } .rp2 { animation-delay: 1.3s !important; }
+.rp3 { animation-delay: 6.5s !important; } .rp4 { animation-delay: 7.1s !important; }
+@keyframes ripple { 0% { transform: scale(.4); opacity: 0; } 12% { opacity: .7; } 100% { transform: scale(1.9); opacity: 0; } }
+
+.dol-pivot { position: absolute; bottom: -40px; width: 0; height: 0; }
+.dol-arm { position: absolute; left: 0; top: 0; transform: rotate(-68deg); animation: dol-arc 1.3s cubic-bezier(.42, .08, .58, .92) var(--d) forwards; }
+.dol { position: absolute; width: 34px; height: 14px; left: -17px; top: calc(-1 * var(--r) - 7px); }
+@keyframes dol-arc { from { transform: rotate(-68deg); } to { transform: rotate(68deg); } }
+.dol-splash { position: absolute; top: -40px; width: 11px; height: 6px; border-top: 1.4px solid rgba(226, 240, 250, .75); border-radius: 50% 50% 0 0; transform: translate(-50%, -100%) scale(.2); opacity: 0; animation: splash .65s ease-out forwards; }
+.dol-splash.out { left: -44px; animation-delay: calc(var(--d) + .2s); }
+.dol-splash.in { left: 44px; animation-delay: calc(var(--d) + 1.02s); }
+@keyframes splash { 0% { transform: translate(-50%, -100%) scale(.2); opacity: 0; } 25% { opacity: .9; } 100% { transform: translate(-50%, -180%) scale(1.3); opacity: 0; } }
+
+.ev-star { transform: scaleX(var(--dir, 1)) rotate(var(--a)); z-index: 0; }
+.ev-star i { position: absolute; left: 0; top: 0; width: 120px; height: 1.2px; border-radius: 1px; transform-origin: 100% 50%;
+  background: linear-gradient(90deg, rgba(224, 247, 255, 0), rgba(224, 247, 255, .95)); opacity: 0; animation: shoot 1.1s cubic-bezier(.2, .6, .4, 1) forwards; }
+@keyframes shoot { 0% { transform: translateX(0) scaleX(.25); opacity: 0; } 18% { opacity: 1; } 100% { transform: translateX(280px) scaleX(1); opacity: 0; } }
+
+.ev-gulls { left: 0; right: 0; height: 40px; z-index: 0; }
+.gull-drift { position: absolute; left: 0; top: 0; width: 120px; height: 30px; animation: gulls-ltr 30s linear forwards; }
+.ev-gulls.rtl .gull-drift { animation-name: gulls-rtl; }
+@keyframes gulls-ltr { from { transform: translate(-150px, 0); } 50% { transform: translate(50vw, -14px); } to { transform: translate(calc(100vw + 30px), 6px); } }
+@keyframes gulls-rtl { from { transform: translate(calc(100vw + 30px), 0); } 50% { transform: translate(50vw, -12px); } to { transform: translate(-150px, 8px); } }
+.gull { position: absolute; width: 12px; height: 6px; overflow: visible; transform-origin: 50% 70%; animation: flap .66s ease-in-out infinite alternate; }
+@keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-.45); } }
+
+/* signal-flag dress line across the top of the login card */
+.auth-card { padding-top: 48px; }
+.bunting { position: absolute; left: 22px; right: 22px; top: -1px; height: 36px; --bunting-h: 18px; outline: none; cursor: help; z-index: 2; }
+.bunting::before, .bunting::after { content: ''; position: absolute; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: #0B2236; border: 1px solid rgba(203, 213, 225, .55); }
+.bunting::before { left: -3px; } .bunting::after { right: -3px; }
+.bunting-line { position: absolute; left: 0; top: 0; width: 100%; height: var(--bunting-h); overflow: visible; }
+.bunting-flag { position: absolute; transform: translateX(-50%) rotate(var(--tilt, 0deg)); transform-origin: 50% 0; }
+.bunting-flag svg { display: block; transform-origin: 50% 0; animation: flutter 3.6s ease-in-out infinite alternate; animation-delay: var(--d, 0s);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); opacity: .92; }
+@keyframes flutter { from { transform: rotate(-4deg) skewY(1.5deg); } to { transform: rotate(4deg) skewY(-1.5deg); } }
+.bunting-letter { position: absolute; left: 50%; top: 16px; transform: translate(-50%, -3px); font: 600 9.5px/1 var(--mono); font-style: normal; color: var(--cyan-hi); opacity: 0; transition: opacity .3s var(--ease), transform .3s var(--ease); }
+.bunting-tip {
+  position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translate(-50%, 4px); opacity: 0; pointer-events: none; white-space: nowrap;
+  padding: 5px 11px; border-radius: 8px; font-size: 11.5px; color: var(--text-2);
+  background: rgba(6, 22, 38, .95); border: 1px solid rgba(34, 211, 238, .3); box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .8);
+  transition: opacity .25s var(--ease), transform .25s var(--ease);
+}
+.bunting-tip b { color: var(--cyan-hi); font-family: var(--mono); letter-spacing: .12em; font-weight: 600; }
+.bunting:hover .bunting-letter, .bunting:focus-visible .bunting-letter { opacity: .95; transform: translate(-50%, 0); }
+.bunting:hover .bunting-tip, .bunting:focus-visible .bunting-tip { opacity: 1; transform: translate(-50%, 0); }
+.bunting:hover .bunting-flag svg { opacity: 1; }
+
+@media (max-width: 640px) {
+  .lane-mid { opacity: .7; }
+  .lane-near { --w: 560px; }
+  .lane-fisher { left: 2%; }
+  .auth-card { padding-top: 44px; }
+  .bunting { left: 16px; right: 16px; }
+}
+
+/* ---------------------------------------------------------------- fleet maps: wakes & trails */
+.ship-marker-inner .ship-wake { position: absolute; left: 50%; pointer-events: none; overflow: visible; filter: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent 100%); mask-image: linear-gradient(180deg, #000 10%, transparent 100%); }
+.ship-wake-arms { animation: wake-flow 1.4s linear infinite; }
+@keyframes wake-flow { to { stroke-dashoffset: -5.5; } }
+.ship-marker-inner > svg:last-child { z-index: 1; }
+.vessel-trail { pointer-events: none; }
+
+/* ---------------------------------------------------------------- dashboard voyage strip */
+.voyage { padding: 12px 20px 6px; margin-bottom: 20px; overflow: hidden; }
+.voyage-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 22px; }
+.voyage-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; font-size: 13px; color: var(--text-2); min-width: 0; animation: voy-in .55s var(--ease) both; }
+.voyage-label b { color: var(--text); font-weight: 600; font-family: var(--display); letter-spacing: -0.01em; }
+.voyage-label .mono { font-size: 12px; color: var(--cyan-hi); }
+.voyage-sep { color: var(--text-4); }
+.voyage-pct { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 500; }
+.voyage-sub { flex-basis: 100%; font-size: 11.5px; color: var(--text-4); margin-top: 2px; }
+@keyframes voy-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.voyage-dots { display: flex; gap: 5px; flex-shrink: 0; }
+.voyage-dots button { width: 6px; height: 6px; padding: 0; border-radius: 50%; border: none; cursor: pointer; background: rgba(125, 211, 252, .2); transition: background .3s var(--ease), transform .3s var(--ease); }
+.voyage-dots button:hover { background: rgba(125, 211, 252, .5); }
+.voyage-dots button.on { background: var(--cyan); box-shadow: 0 0 8px rgba(34, 211, 238, .8); transform: scale(1.25); }
+.voyage-track { position: relative; height: 58px; margin: 2px 26px 0; }
+.voyage-sea { position: absolute; left: 0; top: 0; width: 100%; height: 40px; overflow: visible; }
+.voy-todo { fill: none; stroke: rgba(125, 211, 252, .28); stroke-width: 1.3; stroke-dasharray: 2 5; stroke-linecap: round; }
+.voy-done { fill: none; stroke: #2DD4BF; stroke-width: 1.7; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(45, 212, 191, .6)); }
+.voy-port { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; }
+.voy-port.start { left: 0; } .voy-port.end { left: 100%; }
+.voy-port i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--aqua); background: var(--abyss); box-shadow: 0 0 8px rgba(45, 212, 191, .6); margin-top: 0; }
+.voy-port.end i { border-color: var(--cyan-hi); }
+.voy-port em { position: absolute; top: 15px; font: 500 10.5px/1 var(--mono); font-style: normal; color: var(--text-3); letter-spacing: .04em; white-space: nowrap; }
+.voy-ship { position: absolute; width: 40px; height: 19px; transform-origin: 62% 86%; pointer-events: none; }
+.voy-bob { position: absolute; inset: 0; animation: voy-bob 3.2s ease-in-out infinite alternate; transform-origin: 50% 86%; }
+.voy-bob svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 6px rgba(34, 211, 238, .45)); }
+@keyframes voy-bob {
+  0% { transform: translateY(-1px) rotate(-1.6deg); }
+  50% { transform: translateY(.8px) rotate(1deg); }
+  100% { transform: translateY(-.4px) rotate(2deg); }
+}
+.voy-wake { position: absolute; right: 88%; top: 74%; width: 26px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(224, 251, 255, .7)); animation: voy-wake 1.6s ease-in-out infinite alternate; }
+@keyframes voy-wake { from { opacity: .45; transform: scaleX(.7); transform-origin: right; } to { opacity: .9; transform: scaleX(1); transform-origin: right; } }
+
+/* ---------------------------------------------------------------- sidebar coaster */
+.sb-ship { position: absolute; left: 0; top: 7px; width: 30px; height: 14.3px; animation: sb-sail 76s ease-in-out infinite; }
+.sb-ship-turn { position: absolute; inset: 0; animation: sb-turn 76s ease-in-out infinite; }
+.sb-ship-bob { position: absolute; inset: 0; animation: sb-bob 3.4s ease-in-out infinite alternate; transform-origin: 50% 80%; }
+.sb-ship-bob svg { display: block; filter: drop-shadow(0 0 4px rgba(34, 211, 238, .4)); }
+.sb-wake { position: absolute; right: 92%; top: 72%; width: 18px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(224, 251, 255, .55)); animation: sb-wake 76s linear infinite; }
+@keyframes sb-sail {
+  0% { transform: translateX(14px); }
+  46% { transform: translateX(206px); }
+  50% { transform: translateX(206px); }
+  96% { transform: translateX(14px); }
+  100% { transform: translateX(14px); }
+}
+@keyframes sb-turn {
+  0%, 46% { transform: scaleX(1); }
+  50%, 96% { transform: scaleX(-1); }
+  100% { transform: scaleX(1); }
+}
+@keyframes sb-wake { 0%, 2%, 44% { opacity: 1; } 47%, 52% { opacity: 0; } 54%, 94% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes sb-bob { from { transform: translateY(-.6px) rotate(-2deg); } to { transform: translateY(.8px) rotate(1.6deg); } }
+.sb-green { animation: sb-green 76s steps(1, end) infinite; }
+.sb-red { opacity: 0; animation: sb-red 76s steps(1, end) infinite; }
+@keyframes sb-green { 0% { opacity: 1; } 48% { opacity: 0; } 98% { opacity: 1; } }
+@keyframes sb-red { 0% { opacity: 0; } 48% { opacity: 1; } 98% { opacity: 0; } }
+
+/* ---------------------------------------------------------------- loader & empty states */
+.ship-loader { position: relative; display: inline-block; color: rgba(34, 211, 238, .55); overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+.sl-sea { position: absolute; left: 0; bottom: 3px; width: 200%; height: 40%; animation: wave-scroll 3.2s linear infinite; }
+.sl-run { position: absolute; left: 0; bottom: 30%; width: 34%; animation: sl-run 3.6s cubic-bezier(.45, .1, .55, .9) infinite; }
+.sl-bob { display: block; position: relative; animation: sl-bob 1.1s ease-in-out infinite alternate; transform-origin: 50% 85%; }
+.sl-ship { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 5px rgba(34, 211, 238, .5)); }
+.sl-foam { position: absolute; right: 90%; bottom: 14%; width: 60%; height: 1.5px; background: linear-gradient(90deg, transparent, rgba(224, 251, 255, .7)); }
+@keyframes sl-run { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@keyframes sl-bob { from { transform: translateY(-1px) rotate(-3deg); } to { transform: translateY(1px) rotate(2.5deg); } }
+
+.empty-bottle { width: 64px; height: 40px; overflow: visible; }
+.eb-bob { animation: eb-bob 4.2s ease-in-out infinite alternate; transform-box: view-box; transform-origin: 32px 26px; }
+@keyframes eb-bob { 0% { transform: translateY(-1.2px) rotate(-4deg); } 50% { transform: translateY(1px) rotate(1deg); } 100% { transform: translateY(-.4px) rotate(4deg); } }
+.empty-buoy { animation: buoy 4s ease-in-out infinite alternate; }
+@keyframes buoy { from { transform: translateY(-2px) rotate(-3deg); } to { transform: translateY(2px) rotate(3deg); } }
+
+/* ---------------------------------------------------------------- blockchain verification stamp */
+.stamp { position: absolute; right: 16px; bottom: 14px; width: 196px; z-index: 3; pointer-events: none;
+  transform: rotate(var(--rot)); mix-blend-mode: screen; opacity: .9;
+  animation: stamp-thump .62s cubic-bezier(.2, .9, .3, 1.15) both; }
+.stamp svg { display: block; width: 100%; height: auto; overflow: visible; }
+.stamp-ok { --rot: -9deg; color: #3EE0A0; }
+.stamp-bad { --rot: 7deg; color: #FF5A6E; }
+.stamp text { font-family: var(--display); letter-spacing: .14em; }
+.stamp .st-big { font-size: 30px; font-weight: 700; letter-spacing: .12em; }
+.stamp .st-mid { font-size: 14px; font-weight: 600; letter-spacing: .32em; }
+.stamp .st-small { font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .16em; }
+.stamp-bad .st-big { font-size: 31px; }
+.stamp::after { content: ''; position: absolute; inset: -6px; border-radius: 16px; border: 2px solid currentColor; opacity: 0; animation: stamp-ring .7s ease-out .3s both; }
+@keyframes stamp-thump {
+  0% { opacity: 0; transform: rotate(var(--rot)) scale(2.3) translateY(-12px); }
+  50% { opacity: .95; transform: rotate(var(--rot)) scale(.93); }
+  72% { transform: rotate(var(--rot)) scale(1.03); }
+  100% { opacity: .9; transform: rotate(var(--rot)) scale(1); }
+}
+@keyframes stamp-ring { from { opacity: .35; transform: scale(.96); } to { opacity: 0; transform: scale(1.12); } }
+
+/* ---------------------------------------------------------------- inventory: executed plan */
+.tbox-wrap { background: none; border: none; }
+.tbox { display: block; width: 12px; height: 7px; border-radius: 1.5px; background: var(--bc, #F59E0B);
+  background-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, .28) 0 1px, transparent 1px 3px);
+  box-shadow: 0 0 0 1px rgba(2, 7, 14, .6), 0 0 8px var(--bc, #F59E0B); }
+.teu-pop-wrap { background: none; border: none; }
+.teu-pop { position: absolute; left: 0; top: 0; transform: translate(-50%, -140%); white-space: nowrap; font: 600 11px/1 var(--mono);
+  color: #A7F3D0; text-shadow: 0 0 8px rgba(45, 212, 191, .9), 0 1px 2px #000; animation: teu-pop 1.8s var(--ease) both; }
+@keyframes teu-pop { 0% { opacity: 0; transform: translate(-50%, -60%); } 20% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -260%); } }
+.countup { font-variant-numeric: tabular-nums; transition: color .6s var(--ease), text-shadow .6s var(--ease); }
+.countup.cu-up { color: var(--emerald); text-shadow: 0 0 10px rgba(52, 211, 153, .6); }
+.countup.cu-down { color: var(--amber); text-shadow: 0 0 10px rgba(251, 191, 36, .5); }
+
+/* ---------------------------------------------------------------- reduced motion: a still, composed scene */
+@media (prefers-reduced-motion: reduce) {
+  .lane-mover { animation: none !important; }
+  .lane-far .lane-mover { transform: translateX(58vw); }
+  .lane-mid .lane-mover { transform: translateX(calc(32vw - 200px)); }
+  .lane-near .lane-mover { transform: translateX(-14vw); }
+  .smoke, .ship-wake-arms { display: none; }
+  .sb-ship { transform: translateX(110px); }
+  .sb-red { opacity: 0 !important; }
+  .sl-run { transform: translateX(100%); }
+  .stamp { opacity: .9; transform: rotate(var(--rot)); }
+  .stamp::after { display: none; }
+  .scene-sea .wave-layer, .lane, .scene-stars, .scene-lighthouse { translate: none !important; }
+}

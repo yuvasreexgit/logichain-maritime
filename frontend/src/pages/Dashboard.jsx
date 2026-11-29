@@ -3,6 +3,8 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import { useFetch, fmt, fmtPct, fmtDate, RISK_COLORS } from '../utils'
 import { Card, Kpi, ErrorBanner, Loading, Empty, ChainBadge } from '../components/ui'
 import WorldMap from '../components/WorldMap'
+import VoyageStrip from '../components/VoyageStrip'
+import { GRID, AXIS, BAR_TOOLTIP } from '../chartTheme'
 
 const ALERT_ICON = { delay: Clock, temperature: Thermometer, congestion: Anchor, weather: CloudLightning }
 const SEV_TINT = { high: 'tint-red', medium: 'tint-amber', low: 'tint-blue' }
@@ -38,6 +40,8 @@ export default function Dashboard() {
         <Kpi icon={CheckCircle2} label="On-time rate" value={fmtPct(k?.on_time_rate)} sub="Vessels predicted within 24 h of schedule" tint="green" loading={kpis.loading && !k} />
       </div>
 
+      <VoyageStrip vessels={vessels.data} />
+
       <div className="grid grid-main-side">
         <Card
           title="Global fleet & port congestion" icon={Ship} className="map-card" noBody
@@ -46,7 +50,7 @@ export default function Dashboard() {
               <span><i style={{ background: RISK_COLORS.low }} />Low</span>
               <span><i style={{ background: RISK_COLORS.medium }} />Medium</span>
               <span><i style={{ background: RISK_COLORS.high }} />High risk</span>
-              <span><i style={{ background: '#3b5b86', opacity: .6 }} />Port</span>
+              <span><i style={{ background: '#22D3EE', opacity: .6 }} />Port</span>
             </div>
           }
         >
@@ -83,12 +87,20 @@ export default function Dashboard() {
           {!delayData.length ? (vessels.loading ? <Loading /> : <Empty>No vessel data</Empty>) : (
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={delayData} margin={{ top: 8, right: 8, left: -10, bottom: 40 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e3e9f1" />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} angle={-30} textAnchor="end" interval={0} height={60} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip formatter={(v) => [`${fmt(v, 1)} h`, 'Predicted delay']} />
-                <Bar dataKey="delay" radius={[5, 5, 0, 0]}>
-                  {delayData.map((d, i) => <Cell key={i} fill={RISK_COLORS[d.risk] || '#0ea5e9'} />)}
+                <defs>
+                  {Object.entries({ ...RISK_COLORS, none: '#22D3EE' }).map(([k, c]) => (
+                    <linearGradient key={k} id={`bar-${k}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stopColor={c} stopOpacity={0.95} />
+                      <stop offset="1" stopColor={c} stopOpacity={0.2} />
+                    </linearGradient>
+                  ))}
+                </defs>
+                <CartesianGrid {...GRID} vertical={false} />
+                <XAxis dataKey="name" {...AXIS} angle={-30} textAnchor="end" interval={0} height={60} />
+                <YAxis {...AXIS} axisLine={false} />
+                <Tooltip {...BAR_TOOLTIP} formatter={(v) => [`${fmt(v, 1)} h`, 'Predicted delay']} />
+                <Bar dataKey="delay" radius={[4, 4, 0, 0]} maxBarSize={28}>
+                  {delayData.map((d, i) => <Cell key={i} fill={`url(#bar-${RISK_COLORS[d.risk] ? d.risk : 'none'})`} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>

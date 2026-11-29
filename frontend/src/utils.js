@@ -26,7 +26,7 @@ export function shortHash(h, n = 6) {
   return h.length > 2 * n + 4 ? `${h.slice(0, n + 2)}…${h.slice(-n)}` : h
 }
 
-export const RISK_COLORS = { high: '#e11d48', medium: '#f59e0b', low: '#10b981' }
+export const RISK_COLORS = { high: '#FB7185', medium: '#FBBF24', low: '#34D399' }
 
 export const STATUS_LABELS = {
   booked: 'Booked', gate_in: 'Gate In', loaded: 'Loaded', in_transit: 'In Transit',

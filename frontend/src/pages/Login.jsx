@@ -4,9 +4,9 @@ import { Eye, EyeOff, Info, ArrowLeft } from 'lucide-react'
 import api from '../api'
 import { useAuth } from '../auth'
 import { ErrorBanner } from '../components/ui'
-import {
-  ContainerShip, Tugboat, Sailboat, Lighthouse, Gull, Cloud, Sun, WaveLayer, ShipLogo,
-} from '../components/Ships'
+import { ShipLogo, BrandLockup, SignalBunting } from '../components/Ships'
+import SeaScene from '../components/SeaScene'
+import { useFetch, fmt } from '../utils'
 
 const DEMO = [
   { username: 'admin', role: 'Admin', org: 'LogiChain Ops' },
@@ -69,7 +69,7 @@ function FacebookIcon() {
 function AppleIcon() {
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path fill="#111" d="M16.4 1.4c0 1.1-.4 2.2-1.1 3-.8.9-2 1.5-3 1.4-.1-1.1.4-2.2 1.1-3 .8-.8 2.1-1.4 3-1.4zM20.5 17.1c-.5 1.3-.8 1.8-1.5 3-1 1.6-2.4 3.5-4.1 3.5-1.5 0-1.9-1-4-1s-2.5 1-4 1c-1.7 0-3-1.8-4-3.3C.1 15.9-.3 10.9 1.5 8.2c1.2-1.9 3.2-3 5-3 1.9 0 3 1 4.6 1 1.5 0 2.4-1 4.5-1 1.6 0 3.3.9 4.6 2.4-4 2.2-3.4 7.9.3 9.5z" />
+      <path className="apple-path" fill="#111" d="M16.4 1.4c0 1.1-.4 2.2-1.1 3-.8.9-2 1.5-3 1.4-.1-1.1.4-2.2 1.1-3 .8-.8 2.1-1.4 3-1.4zM20.5 17.1c-.5 1.3-.8 1.8-1.5 3-1 1.6-2.4 3.5-4.1 3.5-1.5 0-1.9-1-4-1s-2.5 1-4 1c-1.7 0-3-1.8-4-3.3C.1 15.9-.3 10.9 1.5 8.2c1.2-1.9 3.2-3 5-3 1.9 0 3 1 4.6 1 1.5 0 2.4-1 4.5-1 1.6 0 3.3.9 4.6 2.4-4 2.2-3.4 7.9.3 9.5z" />
     </svg>
   )
 }
@@ -93,32 +93,32 @@ function FloatField({ id, label, type = 'text', value, onChange, autoComplete, r
   )
 }
 
-// ---------------------------------------------------------------- the sea
-function SeaScene() {
+/** Brand statement + live network figures (falls back gracefully if the API is down). */
+function AuthHero() {
+  const { data: k } = useFetch('/dashboard/kpis')
+  const stats = k ? [
+    { n: fmt(k.active_vessels), l: 'Vessels tracked' },
+    { n: fmt(k.ebls_issued), l: 'eBLs on-chain' },
+    { n: fmt(k.teu_in_transit), l: 'TEU in transit' },
+  ] : null
   return (
-    <div className="scene" aria-hidden="true">
-      <Sun className="scene-sun" />
-      <Cloud className="scene-cloud c1" />
-      <Cloud className="scene-cloud c2" />
-      <Cloud className="scene-cloud c3" />
-      <div className="scene-gulls">
-        <Gull style={{ width: 34 }} />
-        <Gull style={{ width: 24, marginLeft: 26, marginTop: 10, animationDelay: '-.4s' }} />
-        <Gull style={{ width: 18, marginLeft: -6, marginTop: -4, animationDelay: '-.8s' }} />
-      </div>
-      <div className="scene-sea">
-        <WaveLayer color="#a7dcf5" height={70} amp={10} wl={480} speed={40} className="w-far" />
-        <div className="sail-across"><ContainerShip className="ill-bob" seed={3} hull="#5c7cfa" /></div>
-        <Sailboat className="scene-ship s-sail2 ill-bob" hull="#ff7a6b" sail="#fff" />
-        <WaveLayer color="#78c4ec" height={90} amp={14} wl={360} speed={28} reverse className="w-mid" />
-        <Sailboat className="scene-ship s-sail ill-bob" />
-        <Lighthouse className="scene-lighthouse" />
-        <ContainerShip className="scene-ship s-big ill-bob" />
-        <Tugboat className="scene-ship s-tug ill-bob" />
-        <WaveLayer color="#4aa6dc" height={70} amp={12} wl={240} speed={18} className="w-near" />
-        <WaveLayer color="#2f86c4" height={40} amp={8} wl={360} speed={12} reverse className="w-front" />
-      </div>
-    </div>
+    <section className="auth-hero">
+      <BrandLockup size={40} />
+      <div className="auth-eyebrow">Ocean freight command</div>
+      <h2 className="auth-statement">Every voyage, <em>predicted.</em><br />Every bill of lading, <em>provable.</em></h2>
+      <p className="auth-lede">
+        Live fleet intelligence, AI delay forecasting and blockchain-anchored eBLs —
+        one calm control room for the world&apos;s sea lanes.
+      </p>
+      {stats && (
+        <>
+          <div className="auth-stats">
+            {stats.map((s) => <div key={s.l} className="auth-stat"><div className="n">{s.n}</div><div className="l">{s.l}</div></div>)}
+          </div>
+          <div className="auth-live"><span className="live-dot" /> Live from the network</div>
+        </>
+      )}
+    </section>
   )
 }
 
@@ -138,6 +138,7 @@ export default function Login() {
   const [gsiReady, setGsiReady] = useState(false)
   const googleSlot = useRef(null)
   const googleHandler = useRef(null)
+  const continueRef = useRef(null)
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }))
   const signup = mode === 'signup'
@@ -184,7 +185,7 @@ export default function Login() {
     const el = googleSlot.current
     el.innerHTML = ''
     window.google.accounts.id.renderButton(el, {
-      type: 'standard', theme: 'outline', size: 'large', shape: 'rectangular', logo_alignment: 'left',
+      type: 'standard', theme: 'filled_black', size: 'large', shape: 'rectangular', logo_alignment: 'left',
       text: signup ? 'signup_with' : 'continue_with', width: Math.min(400, el.offsetWidth || 356),
     })
   }, [gsiReady, signup])
@@ -208,6 +209,9 @@ export default function Login() {
   function fillDemo(d) {
     switchMode('signin')
     setForm((f) => ({ ...f, identifier: d.username, password: DEMO_PASSWORD }))
+    // move focus to Continue so Enter signs straight in (the button only exists once the
+    // sign-in form has rendered, hence the deferred focus)
+    setTimeout(() => continueRef.current?.focus({ preventScroll: true }), 0)
   }
 
   const eye = (
@@ -222,7 +226,10 @@ export default function Login() {
       <SeaScene />
 
       <div className="auth-wrap">
+        <AuthHero />
+        <div className="auth-side">
         <div className="auth-card">
+          <SignalBunting word="LOGICHAIN" className="auth-bunting" />
           <div className="auth-brand">
             <ShipLogo size={38} />
             <div>
@@ -286,7 +293,7 @@ export default function Login() {
                 </div>
               </>
             )}
-            <button className="btn-continue" disabled={busy}>
+            <button className="btn-continue" disabled={busy} ref={continueRef}>
               {busy && <span className="spinner spinner-light" />} Continue
             </button>
           </form>
@@ -313,6 +320,7 @@ export default function Login() {
         </div>
 
         <Link to="/" className="guest-link"><ArrowLeft size={14} /> Browse the dashboard as a guest</Link>
+        </div>
       </div>
     </div>
   )

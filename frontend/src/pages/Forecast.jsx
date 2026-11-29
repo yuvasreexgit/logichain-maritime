@@ -3,6 +3,7 @@ import { TrendingUp, Lightbulb, BarChart3 } from 'lucide-react'
 import { ComposedChart, Line, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, ReferenceLine } from 'recharts'
 import { useFetch, fmt, fmtPct, fmtDate } from '../utils'
 import { Card, ErrorBanner, Loading, Empty } from '../components/ui'
+import { GRID, AXIS, TOOLTIP, LEGEND, REF_LINE, SERIES } from '../chartTheme'
 
 export default function Forecast() {
   const lanes = useFetch('/forecast/lanes')
@@ -67,18 +68,25 @@ export default function Forecast() {
           {fc.loading && !d ? <Loading /> : !chart.length ? <Empty>Select a lane to view the forecast</Empty> : (
             <ResponsiveContainer width="100%" height={380}>
               <ComposedChart data={chart} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e3e9f1" />
-                <XAxis dataKey="week" tick={{ fontSize: 11 }} tickFormatter={(w) => fmtDate(w, false).replace(/,? \d{4}$/, '')} minTickGap={30} />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => fmt(v)} domain={['auto', 'auto']} />
+                <defs>
+                  <linearGradient id="fc-actual" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor={SERIES.cyan} stopOpacity={0.35} />
+                    <stop offset="1" stopColor={SERIES.cyan} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid {...GRID} />
+                <XAxis dataKey="week" {...AXIS} tickFormatter={(w) => fmtDate(w, false).replace(/,? \d{4}$/, '')} minTickGap={30} />
+                <YAxis {...AXIS} axisLine={false} tickFormatter={(v) => fmt(v)} domain={['auto', 'auto']} />
                 <Tooltip
+                  {...TOOLTIP}
                   labelFormatter={(w) => `Week of ${fmtDate(w, false)}`}
                   formatter={(v, n) => Array.isArray(v) ? [`${fmt(v[0])} – ${fmt(v[1])}`, '95% interval'] : [fmt(v), n]}
                 />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Area dataKey="band" name="Confidence band" stroke="none" fill="#7c3aed" fillOpacity={0.14} isAnimationActive={false} />
-                <Line dataKey="actual" name="Actual TEU" stroke="#0a1f3a" strokeWidth={2} dot={false} isAnimationActive={false} />
-                <Line dataKey="forecast" name="Forecast TEU" stroke="#7c3aed" strokeWidth={2.5} strokeDasharray="6 4" dot={{ r: 2.5 }} isAnimationActive={false} />
-                {lastHist && <ReferenceLine x={lastHist.week} stroke="#8a99ad" strokeDasharray="3 3" label={{ value: 'Today', fontSize: 11, fill: '#4a5b72', position: 'insideTopLeft' }} />}
+                <Legend {...LEGEND} />
+                <Area dataKey="band" name="Confidence band" stroke="none" fill={SERIES.violet} fillOpacity={0.14} isAnimationActive={false} />
+                <Area dataKey="actual" name="Actual TEU" stroke={SERIES.cyan} strokeWidth={2} fill="url(#fc-actual)" dot={false} isAnimationActive={false} />
+                <Line dataKey="forecast" name="Forecast TEU" stroke={SERIES.violet} strokeWidth={2} strokeDasharray="6 4" dot={{ r: 2, fill: SERIES.violet, strokeWidth: 0 }} isAnimationActive={false} />
+                {lastHist && <ReferenceLine x={lastHist.week} stroke={REF_LINE} strokeDasharray="3 3" label={{ value: 'Today', fontSize: 11, fill: SERIES.muted, position: 'insideTopLeft' }} />}
               </ComposedChart>
             </ResponsiveContainer>
           )}

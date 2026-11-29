@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ShieldCheck, ShieldAlert, History, Send, ArrowRightLeft, Thermometer, FileText, Copy } from 'lucide-react'
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts'
+import { ComposedChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts'
+import { GRID, AXIS, TOOLTIP, SERIES, axisTick } from '../chartTheme'
 import api from '../api'
 import { useAuth } from '../auth'
 import { useFetch, fmt, fmtDate, shortHash, STATUS_LABELS, SHIPMENT_STATUSES } from '../utils'
 import { Card, ErrorBanner, Loading, StatusPill } from '../components/ui'
+import VerifyStamp from '../components/Stamp'
 
 function Hash({ value, n = 8 }) {
   if (!value) return <span className="faint">—</span>
@@ -32,6 +34,7 @@ export default function ShipmentDetail() {
   const [verify, setVerify] = useState(null)
   const [vBusy, setVBusy] = useState(false)
   const [vErr, setVErr] = useState(null)
+  const [stampN, setStampN] = useState(0) // re-keys the stamp so every verification thumps anew
 
   const orgs = useFetch('/organisations')
   const [tampered, setTampered] = useState(false)
@@ -43,7 +46,7 @@ export default function ShipmentDetail() {
       await api.post(`/demo/${tampered ? 'restore' : 'tamper'}/${id}`)
       setTampered(!tampered)
       await reload(true)
-      const { data } = await api.get(`/shipments/${id}/verify`); setVerify(data)
+      const { data } = await api.get(`/shipments/${id}/verify`); setVerify(data); setStampN((n) => n + 1)
     } catch (e2) { setVErr(e2) } finally { setTBusy(false) }
   }
 
@@ -75,7 +78,7 @@ export default function ShipmentDetail() {
 
   async function runVerify() {
     setVBusy(true); setVErr(null)
-    try { const { data } = await api.get(`/shipments/${id}/verify`); setVerify(data) }
+    try { const { data } = await api.get(`/shipments/${id}/verify`); setVerify(data); setStampN((n) => n + 1) }
     catch (e2) { setVErr(e2) } finally { setVBusy(false) }
   }
 
@@ -90,6 +93,7 @@ export default function ShipmentDetail() {
   ].sort((a, b) => new Date(b.ts) - new Date(a.ts))
 
   const temps = (s.temperature || []).map((t) => ({ ...t, label: fmtDate(t.ts) }))
+  const lastBlock = timeline.reduce((m, t) => (t.block_number != null && t.block_number > (m ?? -1) ? t.block_number : m), null)
   const canTransfer = user && (user.role === 'admin' || user.organisation === s.current_holder)
 
   return (
@@ -135,7 +139,7 @@ export default function ShipmentDetail() {
             <div className="ebl-grid">
               <div><div className="k">Shipper</div><div className="v">{s.shipper}</div></div>
               <div><div className="k">Consignee</div><div className="v">{s.consignee}</div></div>
-              <div><div className="k">Current title holder</div><div className="v" style={{ color: '#5eead4' }}>{s.current_holder}</div></div>
+              <div><div className="k">Current title holder</div><div className="v" style={{ color: '#5EEAD4' }}>{s.current_holder}</div></div>
               <div><div className="k">Vessel</div><div className="v">{s.vessel_name || '—'}</div></div>
               <div><div className="k">Cargo</div><div className="v">{s.cargo} ({s.cargo_type})</div></div>
               <div><div className="k">Weight · TEU</div><div className="v">{fmt(s.weight_t, 1)} t · {s.teu}</div></div>
@@ -144,6 +148,7 @@ export default function ShipmentDetail() {
               <div><div className="k">Issued</div><div className="v">{fmtDate(s.created_at)}</div></div>
               <div><div className="k">ETA (AI)</div><div className="v">{fmtDate(s.eta_predicted)}</div></div>
             </div>
+            {verify && <VerifyStamp key={stampN} valid={verify.valid} block={lastBlock} mismatches={verify.mismatches?.length || 0} />}
           </div>
 
           <Card title="Record custody event" icon={Send}>
@@ -215,15 +220,21 @@ export default function ShipmentDetail() {
             <Card title="Reefer temperature log" icon={Thermometer} actions={s.temp_setpoint_c != null && <span className="badge b-blue">Setpoint {s.temp_setpoint_c} °C</span>}>
               {!temps.length ? <div className="faint small">No sensor readings yet.</div> : (
                 <ResponsiveContainer width="100%" height={260}>
-                  <LineChart data={temps} margin={{ top: 8, right: 16, left: -14, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e3e9f1" />
-                    <XAxis dataKey="label" tick={{ fontSize: 10 }} minTickGap={40} />
-                    <YAxis tick={{ fontSize: 11 }} domain={['auto', 'auto']} unit="°" />
-                    <Tooltip formatter={(v) => [`${fmt(v, 1)} °C`, 'Temperature']} />
-                    {s.temp_setpoint_c != null && <ReferenceLine y={s.temp_setpoint_c} stroke="#0d9488" strokeDasharray="6 4" label={{ value: 'Setpoint', fontSize: 11, fill: '#0d9488', position: 'insideTopRight' }} />}
-                    {s.temp_setpoint_c != null && <ReferenceLine y={s.temp_setpoint_c + 3} stroke="#e11d48" strokeDasharray="2 4" label={{ value: 'Max +3°', fontSize: 10, fill: '#e11d48', position: 'insideTopRight' }} />}
-                    <Line type="monotone" dataKey="temp_c" stroke="#0ea5e9" strokeWidth={2} dot={false} />
-                  </LineChart>
+                  <ComposedChart data={temps} margin={{ top: 8, right: 16, left: -14, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="temp-grad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor={SERIES.sky} stopOpacity={0.3} />
+                        <stop offset="1" stopColor={SERIES.sky} stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid {...GRID} />
+                    <XAxis dataKey="label" {...AXIS} tick={axisTick({ fontSize: 10 })} minTickGap={40} />
+                    <YAxis {...AXIS} axisLine={false} domain={['auto', 'auto']} unit="°" />
+                    <Tooltip {...TOOLTIP} formatter={(v) => [`${fmt(v, 1)} °C`, 'Temperature']} />
+                    {s.temp_setpoint_c != null && <ReferenceLine y={s.temp_setpoint_c} stroke={SERIES.aqua} strokeDasharray="6 4" label={{ value: 'Setpoint', fontSize: 11, fill: SERIES.aqua, position: 'insideTopRight' }} />}
+                    {s.temp_setpoint_c != null && <ReferenceLine y={s.temp_setpoint_c + 3} stroke={SERIES.coral} strokeDasharray="2 4" label={{ value: 'Max +3°', fontSize: 10, fill: SERIES.coral, position: 'insideTopRight' }} />}
+                    <Area type="monotone" dataKey="temp_c" stroke={SERIES.sky} strokeWidth={2} fill="url(#temp-grad)" dot={false} />
+                  </ComposedChart>
                 </ResponsiveContainer>
               )}
             </Card>

@@ -44,7 +44,7 @@ export default function Ledger() {
           title={`Transactions (${rows.length})`} icon={Database} noBody
           actions={<>
             <div style={{ position: 'relative' }}>
-              <Search size={15} style={{ position: 'absolute', left: 10, top: 10, color: '#8a99ad' }} />
+              <Search size={15} style={{ position: 'absolute', left: 10, top: 10, color: '#8AA4B8' }} />
               <input className="input" style={{ paddingLeft: 32, width: 210 }} placeholder="Search hash, eBL, actor…" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             <select className="select" style={{ width: 130 }} value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -62,7 +62,7 @@ export default function Ledger() {
                       <td className="mono"><b>#{r.block_number}</b></td>
                       <td className="mono" title={r.tx_hash}>{shortHash(r.tx_hash, 6)}</td>
                       <td><span className={`badge ${ACTION_TONE[r.action] || 'b-gray'}`}>{r.action}</span></td>
-                      <td>{eblToId[r.ebl_number] ? <Link to={`/shipments/${eblToId[r.ebl_number]}`}>{r.ebl_number}</Link> : r.ebl_number}</td>
+                      <td className="mono ebl-id">{eblToId[r.ebl_number] ? <Link to={`/shipments/${eblToId[r.ebl_number]}`}>{r.ebl_number}</Link> : r.ebl_number}</td>
                       <td>{r.actor}</td>
                       <td className="muted" style={{ maxWidth: 320 }}>{r.summary}</td>
                       <td className="small" style={{ whiteSpace: 'nowrap' }}>{fmtDate(r.timestamp)}</td>
@@ -76,7 +76,7 @@ export default function Ledger() {
 
         <div className="stack">
           <div className="info-box">
-            <h4><Info size={16} color="#0d9488" /> What is recorded on-chain?</h4>
+            <h4><Info size={16} color="#22D3EE" /> What is recorded on-chain?</h4>
             <ul>
               <li><b>MINT</b> — a new eBL token is created for the shipper with the Keccak-256 hash of the Bill of Lading document.</li>
               <li><b>EVENT</b> — each custody milestone (gate-in, loaded, transshipment, discharged, customs, delivered) is stored as a hash with actor, location and time.</li>

@@ -132,7 +132,7 @@ export default function Shipments() {
         title={`Shipments (${rows.length})`} icon={Package} noBody
         actions={<>
           <div style={{ position: 'relative' }}>
-            <Search size={15} style={{ position: 'absolute', left: 10, top: 10, color: '#8a99ad' }} />
+            <Search size={15} style={{ position: 'absolute', left: 10, top: 10, color: '#8AA4B8' }} />
             <input className="input" style={{ paddingLeft: 32, width: 240 }} placeholder="Search eBL, container, cargo…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <select className="select" style={{ width: 170 }} value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -150,21 +150,21 @@ export default function Shipments() {
               <tbody>
                 {rows.map((s) => (
                   <tr key={s.id} className="clickable" onClick={() => navigate(`/shipments/${s.id}`)}>
-                    <td><b>{s.ebl_number}</b><div className="small faint">Token #{s.token_id ?? '—'}</div></td>
+                    <td><b className="mono ebl-id">{s.ebl_number}</b><div className="small faint">Token #{s.token_id ?? '—'}</div></td>
                     <td className="mono">{s.container_no}</td>
                     <td>
                       <div className="row" style={{ gap: 6 }}>
-                        {s.cargo_type === 'reefer' && <Snowflake size={14} color="#0ea5e9" />}
-                        {s.cargo_type === 'hazardous' && <AlertTriangle size={14} color="#f59e0b" />}
+                        {s.cargo_type === 'reefer' && <Snowflake size={14} color="#38BDF8" />}
+                        {s.cargo_type === 'hazardous' && <AlertTriangle size={14} color="#FBBF24" />}
                         {s.cargo}
                       </div>
                       <div className="small faint">{fmt(s.weight_t, 1)} t · {s.teu} TEU</div>
                     </td>
-                    <td>{s.origin} → {s.destination}</td>
+                    <td className="nowrap">{s.origin} → {s.destination}</td>
                     <td>{s.vessel_name || '—'}</td>
                     <td>{s.current_holder}</td>
                     <td><StatusPill status={s.status} /></td>
-                    <td>{fmtDate(s.eta_predicted, false)}</td>
+                    <td className="nowrap">{fmtDate(s.eta_predicted, false)}</td>
                     <td className="mono faint">{shortHash(s.chain_tx, 4)}</td>
                   </tr>
                 ))}

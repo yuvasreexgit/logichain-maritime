@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { Boxes, AlertTriangle, PackagePlus, Scale, Map as MapIcon, LineChart as LineIcon, Route, Play, History, Leaf, PiggyBank, CheckCircle2 } from 'lucide-react'
-import { ComposedChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, ReferenceLine } from 'recharts'
+import { ComposedChart, Line, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend, ReferenceLine } from 'recharts'
 import api from '../api'
 import { useAuth } from '../auth'
 import { useFetch, fmt, fmtUsd, fmtDate } from '../utils'
-import { Card, Kpi, ErrorBanner, Loading, Empty } from '../components/ui'
+import { Card, Kpi, ErrorBanner, Loading, Empty, CountUp } from '../components/ui'
 import InventoryMap, { INV_STATUS_COLORS } from '../components/InventoryMap'
+import { GRID, AXIS, TOOLTIP, LEGEND, REF_LINE, SERIES } from '../chartTheme'
 
 const TYPES = ['20DC', '40HC', '40RF']
 const TYPE_LABELS = { '': 'All types', '20DC': "20' Dry", '40HC': "40' HC", '40RF': "40' Reefer" }
@@ -62,16 +63,22 @@ function PortDetail({ code, equipmentType }) {
           </div>
           <ResponsiveContainer width="100%" height={280}>
             <ComposedChart data={series} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border, #e3e9f1)" />
-              <XAxis dataKey="week" tick={{ fontSize: 11 }} tickFormatter={(w) => fmtDate(w, false).replace(/,? \d{4}$/, '')} minTickGap={24} />
-              <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => fmt(v)} />
-              <Tooltip labelFormatter={(w) => `Week of ${fmtDate(w, false)}`} formatter={(v, n) => [`${fmt(v)} TEU`, n]} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <ReferenceLine y={0} stroke="#8a99ad" />
-              <Line dataKey="projected" name="Projected stock (no action)" stroke="#0d9488" strokeWidth={2.5} dot={{ r: 2.5 }} isAnimationActive={false} />
-              <Line dataKey="target_level" name="Target level" stroke="#3b82f6" strokeWidth={1.5} strokeDasharray="2 4" dot={false} isAnimationActive={false} />
-              <Line dataKey="reorder_point" name="Reorder point" stroke="#f59e0b" strokeWidth={1.5} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
-              <Line dataKey="safety_stock" name="Safety stock" stroke="#e11d48" strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
+              <defs>
+                <linearGradient id="inv-proj" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor={SERIES.cyan} stopOpacity={0.32} />
+                  <stop offset="1" stopColor={SERIES.cyan} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid {...GRID} />
+              <XAxis dataKey="week" {...AXIS} tickFormatter={(w) => fmtDate(w, false).replace(/,? \d{4}$/, '')} minTickGap={24} />
+              <YAxis {...AXIS} axisLine={false} tickFormatter={(v) => fmt(v)} />
+              <Tooltip {...TOOLTIP} labelFormatter={(w) => `Week of ${fmtDate(w, false)}`} formatter={(v, n) => [`${fmt(v)} TEU`, n]} />
+              <Legend {...LEGEND} />
+              <ReferenceLine y={0} stroke={REF_LINE} />
+              <Area dataKey="projected" name="Projected stock (no action)" stroke={SERIES.cyan} strokeWidth={2} fill="url(#inv-proj)" dot={{ r: 2, fill: SERIES.cyan, strokeWidth: 0 }} isAnimationActive={false} />
+              <Line dataKey="target_level" name="Target level" stroke={SERIES.blue} strokeWidth={1.5} strokeDasharray="2 4" dot={false} isAnimationActive={false} />
+              <Line dataKey="reorder_point" name="Reorder point" stroke={SERIES.amber} strokeWidth={1.5} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
+              <Line dataKey="safety_stock" name="Safety stock" stroke={SERIES.coral} strokeWidth={1.5} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
           <div className="faint small">Projection = on hand + cumulative (supply − demand), without any repositioning. Below zero means unmet bookings.</div>
@@ -97,6 +104,13 @@ export default function Inventory() {
   const [running, setRunning] = useState(false)
   const [executing, setExecuting] = useState(false)
   const [executed, setExecuted] = useState(null)
+  const [sailing, setSailing] = useState(null) // executed moves, replayed as boxes sailing on the map
+  const [counting, setCounting] = useState(false) // stock figures count to their new values briefly
+  useEffect(() => {
+    if (!counting) return undefined
+    const t = setTimeout(() => setCounting(false), 6000)
+    return () => clearTimeout(t)
+  }, [counting])
 
   useEffect(() => { if (type) setOptType(type) }, [type])
   useEffect(() => { setPlan(null); setExecuted(null) }, [optType, horizon, leasing])
@@ -123,6 +137,8 @@ export default function Inventory() {
     try {
       const { data } = await api.post('/inventory/reposition/execute', { equipment_type: plan.equipment_type, horizon_weeks: plan.horizon_weeks, allow_leasing: plan.allow_leasing })
       setExecuted(data)
+      setSailing({ id: data.plan_id || Date.now(), moves: plan.moves })
+      setCounting(true)
       setPlan(null)
       summary.reload(); moves.reload()
     } catch (e) { setPlanErr(e) } finally { setExecuting(false) }
@@ -144,7 +160,7 @@ export default function Inventory() {
       <ErrorBanner error={summary.error} onRetry={summary.reload} />
 
       <div className="kpis">
-        <Kpi icon={Boxes} label="Total empties" value={k ? `${fmt(k.total_empties_teu)}` : '—'} sub={`TEU · ${TYPE_LABELS[type]}`} loading={summary.loading && !k} />
+        <Kpi icon={Boxes} label="Total empties" value={k ? <CountUp value={k.total_empties_teu} animate={counting} /> : '—'} sub={`TEU · ${TYPE_LABELS[type]}`} loading={summary.loading && !k} />
         <Kpi icon={AlertTriangle} tint="red" label="Ports in shortage" value={k ? fmt(k.ports_shortage) : '—'} sub={k ? `+${fmt(k.ports_low)} below reorder point` : ''} loading={summary.loading && !k} />
         <Kpi icon={PackagePlus} tint="blue" label="Ports in surplus" value={k ? fmt(k.ports_surplus) : '—'} sub={k ? `${fmt(k.stock_above_max_teu)} TEU above max level` : ''} loading={summary.loading && !k} />
         <Kpi icon={Scale} tint="amber" label="Weekly imbalance" value={k ? `${fmt(k.weekly_deficit_teu)}` : '—'} sub="TEU/wk net outflow at export ports" loading={summary.loading && !k} />
@@ -159,13 +175,13 @@ export default function Inventory() {
           actions={
             <div className="legend">
               {Object.entries(INV_STATUS_COLORS).map(([st, c]) => <span key={st}><i style={{ background: c }} />{STATUS_TEXT[st]}</span>)}
-              {plan && <span><i style={{ background: '#0d9488', borderRadius: 2 }} />Empty move</span>}
-              {plan && <span><i style={{ border: '2px dashed #7c3aed', background: 'transparent' }} />Lease</span>}
+              {plan && <span><i style={{ background: '#22D3EE', borderRadius: 2 }} />Empty move</span>}
+              {plan && <span><i style={{ border: '1.5px dashed #A78BFA', background: 'transparent', boxShadow: 'none' }} />Lease</span>}
             </div>
           }
         >
           {summary.loading && !s ? <Loading /> : (
-            <InventoryMap ports={ports} moves={showMoves} selected={selected} onSelect={setSelected} height={430} />
+            <InventoryMap ports={ports} moves={showMoves} selected={selected} onSelect={setSelected} height={430} sailing={sailing} />
           )}
         </Card>
         <Card title={selected ? `Port detail · ${selected}` : 'Port detail'} icon={LineIcon}>
@@ -185,9 +201,9 @@ export default function Inventory() {
                   {ports.map((p) => (
                     <tr key={p.port_code} className={`clickable ${selected === p.port_code ? 'selected' : ''}`} onClick={() => setSelected(p.port_code)}>
                       <td><b>{p.name}</b> <span className="faint small">{p.port_code}</span><div className="faint small">{p.role}</div></td>
-                      <td className="num"><b>{fmt(p.on_hand)}</b></td>
+                      <td className="num"><b><CountUp value={p.on_hand} animate={counting} /></b></td>
                       <td className="num">{fmt(p.safety_stock)}</td>
-                      <td className="num" style={{ color: p.net_weekly < 0 ? 'var(--red, #e11d48)' : 'var(--green, #10b981)' }}>{p.net_weekly >= 0 ? '+' : ''}{fmt(p.net_weekly)}</td>
+                      <td className="num" style={{ color: p.net_weekly < 0 ? 'var(--coral)' : 'var(--emerald)' }}>{p.net_weekly >= 0 ? '+' : ''}{fmt(p.net_weekly)}</td>
                       <td className="num">{p.days_of_cover != null ? fmt(p.days_of_cover, 1) : '—'}</td>
                       <td><InvStatus status={p.status} /></td>
                     </tr>

@@ -28,7 +28,7 @@ export default function Fleet() {
   const list = vessels.data || []
   const live = list.find((v) => v.id === selId)
   const sel = detail ? { ...detail, ...(live || {}) } : live
-  const routes = detail?.route?.length ? [{ path: detail.route, color: RISK_COLORS[sel?.delay_risk] || '#0d9488', weight: 3.5, dash: '8 6' }] : []
+  const routes = detail?.route?.length ? [{ path: detail.route, color: RISK_COLORS[sel?.delay_risk] || '#22D3EE', weight: 2.5, dash: '8 6' }] : []
 
   return (
     <>
@@ -70,8 +70,8 @@ export default function Fleet() {
                   </dl>
                   <div>
                     <div className="row-between small"><span className="muted">Voyage progress</span><b>{fmt((sel.progress || 0) * 100)}%</b></div>
-                    <div style={{ height: 8, background: '#eef2f6', borderRadius: 99, marginTop: 6, overflow: 'hidden' }}>
-                      <div style={{ width: `${(sel.progress || 0) * 100}%`, height: '100%', background: 'linear-gradient(90deg,#14b8a6,#0ea5e9)' }} />
+                    <div style={{ height: 6, background: 'rgba(125,211,252,.10)', borderRadius: 99, marginTop: 8, overflow: 'hidden' }}>
+                      <div style={{ width: `${(sel.progress || 0) * 100}%`, height: '100%', background: 'linear-gradient(90deg,#2DD4BF,#22D3EE)', boxShadow: '0 0 12px rgba(34,211,238,.7)', borderRadius: 99 }} />
                     </div>
                   </div>
                   <div className="grid grid-2" style={{ gap: 10 }}>

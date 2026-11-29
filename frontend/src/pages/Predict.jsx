@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import api from '../api'
 import { useFetch, fmt, fmtDate, RISK_COLORS } from '../utils'
 import { Card, ErrorBanner, Loading, Empty, RiskBadge, PortSelect } from '../components/ui'
+import { GRID, AXIS, BAR_TOOLTIP, REF_LINE, SERIES, axisTick } from '../chartTheme'
 
 const today = new Date()
 const plus = (d) => { const x = new Date(today); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10) }
@@ -14,7 +15,7 @@ function Slider({ label, value, onChange, hint, auto, onAuto }) {
       <div className="row-between">
         <label>{label}</label>
         <label className="small row" style={{ gap: 5, fontWeight: 500, cursor: 'pointer' }}>
-          <input type="checkbox" checked={auto} onChange={(e) => onAuto(e.target.checked)} style={{ accentColor: '#0d9488' }} /> auto
+          <input type="checkbox" checked={auto} onChange={(e) => onAuto(e.target.checked)} style={{ accentColor: '#22D3EE' }} /> auto
         </label>
       </div>
       <div className="range-row">
@@ -131,21 +132,21 @@ export default function Predict() {
                   <div className="stat-box"><div className="k">Delay vs transit</div><div className="v">{fmt((res.predicted_delay_h / 24 / (res.scheduled_transit_days || 1)) * 100, 1)}%</div></div>
                 </div>
                 <div className="grid grid-2" style={{ gap: 10 }}>
-                  <div className="stat-box row" style={{ gap: 12 }}><CalendarClock size={20} color="#3b5b86" /><div><div className="k">ETA scheduled</div><div className="v">{fmtDate(res.eta_scheduled)}</div></div></div>
-                  <div className="stat-box row" style={{ gap: 12 }}><CalendarClock size={20} color={RISK_COLORS[res.delay_risk]} /><div><div className="k">ETA predicted (AI)</div><div className="v" style={{ color: RISK_COLORS[res.delay_risk] }}>{fmtDate(res.eta_predicted)}</div></div></div>
+                  <div className="stat-box row" style={{ gap: 12 }}><CalendarClock size={20} color="#8AA4B8" strokeWidth={1.6} /><div><div className="k">ETA scheduled</div><div className="v">{fmtDate(res.eta_scheduled)}</div></div></div>
+                  <div className="stat-box row" style={{ gap: 12 }}><CalendarClock size={20} color={RISK_COLORS[res.delay_risk]} strokeWidth={1.6} /><div><div className="k">ETA predicted (AI)</div><div className="v" style={{ color: RISK_COLORS[res.delay_risk] }}>{fmtDate(res.eta_predicted)}</div></div></div>
                 </div>
                 {contrib.length > 0 && (
                   <div>
                     <div className="label" style={{ marginBottom: 6 }}>Why? — contribution of each factor (hours)</div>
                     <ResponsiveContainer width="100%" height={Math.max(180, contrib.length * 32)}>
                       <BarChart data={contrib} layout="vertical" margin={{ top: 4, right: 24, left: 10, bottom: 4 }}>
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e3e9f1" />
-                        <XAxis type="number" tick={{ fontSize: 11 }} />
-                        <YAxis type="category" dataKey="name" width={170} tick={{ fontSize: 11.5 }} />
-                        <Tooltip formatter={(v) => [`${v > 0 ? '+' : ''}${fmt(v, 1)} h`, 'Impact']} />
-                        <ReferenceLine x={0} stroke="#8a99ad" />
-                        <Bar dataKey="impact_h" radius={4}>
-                          {contrib.map((c, i) => <Cell key={i} fill={c.impact_h >= 0 ? '#e11d48' : '#10b981'} />)}
+                        <CartesianGrid {...GRID} horizontal={false} />
+                        <XAxis type="number" {...AXIS} />
+                        <YAxis type="category" dataKey="name" width={170} {...AXIS} tick={axisTick({ fill: SERIES.text, fontSize: 11.5 })} axisLine={false} />
+                        <Tooltip {...BAR_TOOLTIP} formatter={(v) => [`${v > 0 ? '+' : ''}${fmt(v, 1)} h`, 'Impact']} />
+                        <ReferenceLine x={0} stroke={REF_LINE} />
+                        <Bar dataKey="impact_h" radius={4} maxBarSize={18}>
+                          {contrib.map((c, i) => <Cell key={i} fill={c.impact_h >= 0 ? SERIES.coral : SERIES.emerald} fillOpacity={0.85} />)}
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
@@ -175,9 +176,9 @@ export default function Predict() {
                   <ResponsiveContainer width="100%" height={Math.max(200, fi.length * 26)}>
                     <BarChart data={fi} layout="vertical" margin={{ top: 0, right: 12, left: 0, bottom: 0 }}>
                       <XAxis type="number" hide />
-                      <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11 }} />
-                      <Tooltip formatter={(v) => [fmt(v, 3), 'Importance']} />
-                      <Bar dataKey="importance" fill="#14b8a6" radius={4} />
+                      <YAxis type="category" dataKey="name" width={150} {...AXIS} tick={axisTick({ fill: SERIES.text })} axisLine={false} />
+                      <Tooltip {...BAR_TOOLTIP} formatter={(v) => [fmt(v, 3), 'Importance']} />
+                      <Bar dataKey="importance" fill={SERIES.aqua} fillOpacity={0.8} radius={4} maxBarSize={14} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
