@@ -1,0 +1,11 @@
+backend/.venv/
+backend/logichain.db
+backend/ml/data/voyages_synthetic.csv
+__pycache__/
+*.pyc
+node_modules/
+frontend/dist/
+blockchain/artifacts/
+blockchain/cache/
+blockchain/deployments/
+.env

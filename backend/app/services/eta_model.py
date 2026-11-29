@@ -1,0 +1,123 @@
+"""Vessel delay / ETA prediction service (XGBoost + SHAP-style contributions)."""
+from __future__ import annotations
+
+import json
+import threading
+from datetime import date, datetime, timedelta, timezone
+
+import numpy as np
+import pandas as pd
+import xgboost as xgb
+
+from ..config import MODEL_DIR
+from ..reference_data import PORT_INDEX
+from . import routing
+
+_lock = threading.Lock()
+_booster: xgb.Booster | None = None
+_meta: dict | None = None
+
+
+def _load():
+    global _booster, _meta
+    with _lock:
+        if _booster is not None:
+            return
+        model_path, meta_path = MODEL_DIR / "eta_xgb.json", MODEL_DIR / "eta_meta.json"
+        if not model_path.exists():
+            from ml.train_eta import train
+            train(verbose=False)
+        b = xgb.Booster()
+        b.load_model(model_path)
+        _meta = json.loads(meta_path.read_text())
+        _booster = b
+
+
+def model_info() -> dict:
+    _load()
+    return {k: _meta[k] for k in ("model", "trained_on", "metrics", "feature_importance", "trained_at")}
+
+
+def risk_level(delay_h: float) -> str:
+    return "high" if delay_h >= 40 else "medium" if delay_h >= 20 else "low"
+
+
+def seasonal_weather(month: int, origin: str, destination: str) -> float:
+    from ml.synth import INDIAN_OCEAN, NORTH
+    w = 0.3
+    if month in (6, 7, 8, 9) and (origin in INDIAN_OCEAN or destination in INDIAN_OCEAN):
+        w += 0.3
+    if month in (12, 1, 2) and (origin in NORTH or destination in NORTH):
+        w += 0.3
+    return round(min(w, 0.95), 2)
+
+
+def predict(origin: str, destination: str, vessel_type: str = "container", teu_capacity: int = 8000,
+            vessel_age_years: int = 8, departure_date: str | date | None = None, speed_kn: float = 17.0,
+            weather_severity: float | None = None, origin_congestion: float | None = None,
+            dest_congestion: float | None = None, route_via: str = "auto") -> dict:
+    from ml.synth import FEATURE_LABELS, FEATURES, build_features
+
+    _load()
+    if origin not in PORT_INDEX or destination not in PORT_INDEX:
+        raise ValueError("Unknown port code")
+    if origin == destination:
+        raise ValueError("Origin and destination must differ")
+    if isinstance(departure_date, str) and departure_date:
+        dep = datetime.fromisoformat(departure_date[:10]).date()
+    elif isinstance(departure_date, date):
+        dep = departure_date
+    else:
+        dep = datetime.now(timezone.utc).date()
+
+    restr = {"auto": [], "suez": ["panama"], "cape": ["suez", "babalmandab", "panama"],
+             "panama": ["suez", "babalmandab"]}.get(route_via, [])
+    r = routing.sea_route(origin, destination, restr) or routing.sea_route(origin, destination)
+    via = routing.route_via_category(r["passages"])
+    red_sea = "babalmandab" in r["passages"]
+    oc = PORT_INDEX[origin][5] if origin_congestion is None else origin_congestion
+    dc = PORT_INDEX[destination][5] if dest_congestion is None else dest_congestion
+    ws = seasonal_weather(dep.month, origin, destination) if weather_severity is None else weather_severity
+
+    f = build_features(origin, destination, r["distance_nm"], via, red_sea, vessel_type, teu_capacity or 0,
+                       vessel_age_years, speed_kn, dep.month, ws, oc, dc)
+    X = pd.DataFrame([f])[FEATURES]
+    dm = xgb.DMatrix(X)
+    delay = float(_booster.predict(dm)[0])
+    contribs = _booster.predict(dm, pred_contribs=True)[0]  # last column = bias
+
+    grouped: dict[str, float] = {}
+    for feat, val in zip(FEATURES, contribs[:-1]):
+        label = FEATURE_LABELS[feat]
+        grouped[label] = grouped.get(label, 0.0) + float(val)
+    contributions = sorted(
+        ({"feature": k, "label": k, "impact_h": round(v, 2)} for k, v in grouped.items() if abs(v) >= 0.05),
+        key=lambda x: -abs(x["impact_h"]),
+    )
+    contributions.insert(0, {"feature": "baseline", "label": "Fleet average (baseline)",
+                             "impact_h": round(float(contribs[-1]), 2)})
+
+    transit_days = r["distance_nm"] / (speed_kn * 24) + sum(routing.PASSAGE_DELAY_D.get(p, 0) for p in r["passages"])
+    dep_dt = datetime(dep.year, dep.month, dep.day, 8, tzinfo=timezone.utc)
+    eta_sched = dep_dt + timedelta(days=transit_days)
+    eta_pred = eta_sched + timedelta(hours=delay)
+    return {
+        "predicted_delay_h": round(delay, 1),
+        "delay_risk": risk_level(delay),
+        "scheduled_transit_days": round(transit_days, 2),
+        "eta_scheduled": eta_sched.isoformat(),
+        "eta_predicted": eta_pred.isoformat(),
+        "distance_nm": round(r["distance_nm"], 1),
+        "route_via": via,
+        "route_name": routing.route_name(r["passages"]),
+        "inputs_used": {"weather_severity": ws, "origin_congestion": round(oc, 2), "dest_congestion": round(dc, 2),
+                        "month": dep.month},
+        "contributions": contributions,
+    }
+
+
+def predict_many(rows: list[dict]) -> np.ndarray:
+    """Batch prediction from already-built feature dicts (used by the fleet simulator)."""
+    from ml.synth import FEATURES
+    _load()
+    return _booster.predict(xgb.DMatrix(pd.DataFrame(rows)[FEATURES]))

@@ -1,0 +1,191 @@
+import { useState } from 'react'
+import { Brain, Clock, Gauge, Sparkles, CalendarClock } from 'lucide-react'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell, ReferenceLine } from 'recharts'
+import api from '../api'
+import { useFetch, fmt, fmtDate, RISK_COLORS } from '../utils'
+import { Card, ErrorBanner, Loading, Empty, RiskBadge, PortSelect } from '../components/ui'
+
+const today = new Date()
+const plus = (d) => { const x = new Date(today); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10) }
+
+function Slider({ label, value, onChange, hint, auto, onAuto }) {
+  return (
+    <div className="field">
+      <div className="row-between">
+        <label>{label}</label>
+        <label className="small row" style={{ gap: 5, fontWeight: 500, cursor: 'pointer' }}>
+          <input type="checkbox" checked={auto} onChange={(e) => onAuto(e.target.checked)} style={{ accentColor: '#0d9488' }} /> auto
+        </label>
+      </div>
+      <div className="range-row">
+        <input type="range" min="0" max="1" step="0.05" value={value} disabled={auto} onChange={(e) => onChange(Number(e.target.value))} />
+        <span className="range-val">{auto ? 'auto' : `${Math.round(value * 100)}%`}</span>
+      </div>
+      {hint && <div className="hint">{hint}</div>}
+    </div>
+  )
+}
+
+export default function Predict() {
+  const ports = useFetch('/ports')
+  const info = useFetch('/predict/model-info')
+  const [f, setF] = useState({
+    origin: 'INNSA', destination: 'NLRTM', vessel_type: 'container', teu_capacity: 14000, vessel_age_years: 8,
+    departure_date: plus(5), speed_kn: 17, route_via: 'auto',
+    weather_severity: 0.4, origin_congestion: 0.5, dest_congestion: 0.3,
+  })
+  const [auto, setAuto] = useState({ weather_severity: true, origin_congestion: true, dest_congestion: true })
+  const [res, setRes] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
+  const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
+
+  async function predict(e) {
+    e?.preventDefault()
+    setBusy(true); setErr(null)
+    try {
+      const body = {
+        origin: f.origin, destination: f.destination, vessel_type: f.vessel_type,
+        teu_capacity: Number(f.teu_capacity), vessel_age_years: Number(f.vessel_age_years),
+        departure_date: f.departure_date, speed_kn: Number(f.speed_kn), route_via: f.route_via,
+      }
+      for (const k of ['weather_severity', 'origin_congestion', 'dest_congestion']) if (!auto[k]) body[k] = f[k]
+      const { data } = await api.post('/predict/delay', body)
+      setRes(data)
+    } catch (e2) { setErr(e2) } finally { setBusy(false) }
+  }
+
+  const contrib = (res?.contributions || [])
+    .map((c) => ({ ...c, name: c.label || c.feature }))
+    .sort((a, b) => Math.abs(b.impact_h) - Math.abs(a.impact_h))
+  const fi = (info.data?.feature_importance || []).map((x) => ({ ...x, name: x.label || x.feature })).slice(0, 10)
+  const m = info.data?.metrics
+
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Delay & ETA predictor</h1>
+          <p>XGBoost model trained on 24,000 simulated voyages that model real AIS, weather and port-congestion delay drivers, with per-factor (SHAP) explanations.</p>
+        </div>
+      </div>
+      <ErrorBanner error={ports.error || info.error} onRetry={() => { ports.reload(); info.reload() }} />
+
+      <div className="grid grid-side-main">
+        <Card title="Voyage parameters" icon={Gauge}>
+          <form className="form" onSubmit={predict}>
+            <div className="field"><label>Port of loading</label><PortSelect ports={ports.data} value={f.origin} onChange={set('origin')} /></div>
+            <div className="field"><label>Port of discharge</label><PortSelect ports={ports.data} value={f.destination} onChange={set('destination')} /></div>
+            <div className="form-row">
+              <div className="field">
+                <label>Vessel type</label>
+                <select className="select" value={f.vessel_type} onChange={set('vessel_type')}>
+                  <option value="container">Container</option><option value="bulk">Bulk carrier</option>
+                  <option value="tanker">Tanker</option><option value="reefer">Reefer</option><option value="roro">Ro-Ro</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Route via</label>
+                <select className="select" value={f.route_via} onChange={set('route_via')}>
+                  <option value="auto">Auto (shortest)</option><option value="suez">Suez Canal</option>
+                  <option value="cape">Cape of Good Hope</option><option value="panama">Panama Canal</option>
+                </select>
+              </div>
+            </div>
+            <div className="form-row">
+              <div className="field"><label>Capacity (TEU)</label><input className="input" type="number" min="500" step="500" value={f.teu_capacity} onChange={set('teu_capacity')} /></div>
+              <div className="field"><label>Vessel age (yrs)</label><input className="input" type="number" min="0" max="40" value={f.vessel_age_years} onChange={set('vessel_age_years')} /></div>
+            </div>
+            <div className="form-row">
+              <div className="field"><label>Departure date</label><input className="input" type="date" value={f.departure_date} onChange={set('departure_date')} /></div>
+              <div className="field"><label>Service speed (kn)</label><input className="input" type="number" min="8" max="25" step="0.5" value={f.speed_kn} onChange={set('speed_kn')} /></div>
+            </div>
+            <Slider label="Weather severity" value={f.weather_severity} onChange={set('weather_severity')} auto={auto.weather_severity} onAuto={(v) => setAuto({ ...auto, weather_severity: v })} hint="Auto = seasonal estimate for the route" />
+            <Slider label="Origin port congestion" value={f.origin_congestion} onChange={set('origin_congestion')} auto={auto.origin_congestion} onAuto={(v) => setAuto({ ...auto, origin_congestion: v })} />
+            <Slider label="Destination port congestion" value={f.dest_congestion} onChange={set('dest_congestion')} auto={auto.dest_congestion} onAuto={(v) => setAuto({ ...auto, dest_congestion: v })} hint="Auto = live congestion index from port data" />
+            <button className="btn btn-primary btn-block" disabled={busy || !f.origin || !f.destination || f.origin === f.destination}>
+              {busy ? <span className="spinner" /> : <Sparkles size={16} />} Predict delay
+            </button>
+          </form>
+        </Card>
+
+        <div className="stack">
+          <ErrorBanner error={err} />
+          <Card title="Prediction" icon={Clock}>
+            {!res ? <Empty icon={Brain}>Set the voyage parameters and click <b>Predict delay</b>.</Empty> : (
+              <div className="stack" style={{ gap: 16 }}>
+                <div className="row-between wrap">
+                  <div>
+                    <div className="label">Predicted arrival delay</div>
+                    <div style={{ marginTop: 6 }}>
+                      <span className="hero-num" style={{ color: RISK_COLORS[res.delay_risk] }}>{res.predicted_delay_h >= 0 ? '+' : ''}{fmt(res.predicted_delay_h, 1)}</span>
+                      <span className="hero-unit">hours</span>
+                    </div>
+                  </div>
+                  <RiskBadge risk={res.delay_risk} />
+                </div>
+                <div className="grid grid-4" style={{ gap: 10 }}>
+                  <div className="stat-box"><div className="k">Distance</div><div className="v">{fmt(res.distance_nm)} nm</div></div>
+                  <div className="stat-box"><div className="k">Scheduled transit</div><div className="v">{fmt(res.scheduled_transit_days, 1)} days</div></div>
+                  <div className="stat-box"><div className="k">Route</div><div className="v" style={{ textTransform: 'capitalize' }}>{res.route_via}</div></div>
+                  <div className="stat-box"><div className="k">Delay vs transit</div><div className="v">{fmt((res.predicted_delay_h / 24 / (res.scheduled_transit_days || 1)) * 100, 1)}%</div></div>
+                </div>
+                <div className="grid grid-2" style={{ gap: 10 }}>
+                  <div className="stat-box row" style={{ gap: 12 }}><CalendarClock size={20} color="#3b5b86" /><div><div className="k">ETA scheduled</div><div className="v">{fmtDate(res.eta_scheduled)}</div></div></div>
+                  <div className="stat-box row" style={{ gap: 12 }}><CalendarClock size={20} color={RISK_COLORS[res.delay_risk]} /><div><div className="k">ETA predicted (AI)</div><div className="v" style={{ color: RISK_COLORS[res.delay_risk] }}>{fmtDate(res.eta_predicted)}</div></div></div>
+                </div>
+                {contrib.length > 0 && (
+                  <div>
+                    <div className="label" style={{ marginBottom: 6 }}>Why? — contribution of each factor (hours)</div>
+                    <ResponsiveContainer width="100%" height={Math.max(180, contrib.length * 32)}>
+                      <BarChart data={contrib} layout="vertical" margin={{ top: 4, right: 24, left: 10, bottom: 4 }}>
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e3e9f1" />
+                        <XAxis type="number" tick={{ fontSize: 11 }} />
+                        <YAxis type="category" dataKey="name" width={170} tick={{ fontSize: 11.5 }} />
+                        <Tooltip formatter={(v) => [`${v > 0 ? '+' : ''}${fmt(v, 1)} h`, 'Impact']} />
+                        <ReferenceLine x={0} stroke="#8a99ad" />
+                        <Bar dataKey="impact_h" radius={4}>
+                          {contrib.map((c, i) => <Cell key={i} fill={c.impact_h >= 0 ? '#e11d48' : '#10b981'} />)}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+
+          <Card title="Model performance" icon={Brain} actions={info.data && <span className="badge b-violet">{info.data.model}</span>}>
+            {info.loading && !info.data ? <Loading /> : !info.data ? <Empty>Model info unavailable</Empty> : (
+              <div className="grid grid-2" style={{ alignItems: 'start' }}>
+                <div className="stack" style={{ gap: 10 }}>
+                  <div className="grid grid-2" style={{ gap: 10 }}>
+                    <div className="stat-box"><div className="k">MAE</div><div className="v">{fmt(m?.mae_h, 2)} h</div></div>
+                    <div className="stat-box"><div className="k">RMSE</div><div className="v">{fmt(m?.rmse_h, 2)} h</div></div>
+                    <div className="stat-box"><div className="k">R² score</div><div className="v">{fmt(m?.r2, 3)}</div></div>
+                    <div className="stat-box"><div className="k">Baseline MAE</div><div className="v">{fmt(m?.baseline_mae_h, 2)} h</div></div>
+                  </div>
+                  <div className="small muted">
+                    Trained on <b>{fmt(info.data.trained_on)}</b> voyages{info.data.trained_at ? ` · ${fmtDate(info.data.trained_at)}` : ''}.
+                    {m?.baseline_mae_h && m?.mae_h ? <> Error is <b>{fmt((1 - m.mae_h / m.baseline_mae_h) * 100)}% lower</b> than a historical-average baseline.</> : null}
+                  </div>
+                </div>
+                <div>
+                  <div className="label" style={{ marginBottom: 6 }}>Feature importance</div>
+                  <ResponsiveContainer width="100%" height={Math.max(200, fi.length * 26)}>
+                    <BarChart data={fi} layout="vertical" margin={{ top: 0, right: 12, left: 0, bottom: 0 }}>
+                      <XAxis type="number" hide />
+                      <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11 }} />
+                      <Tooltip formatter={(v) => [fmt(v, 3), 'Importance']} />
+                      <Bar dataKey="importance" fill="#14b8a6" radius={4} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+          </Card>
+        </div>
+      </div>
+    </>
+  )
+}

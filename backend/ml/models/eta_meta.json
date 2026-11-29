@@ -1,0 +1,125 @@
+{
+  "model": "XGBoost Regressor",
+  "trained_on": 19200,
+  "test_size": 4800,
+  "features": [
+    "distance_nm",
+    "via_suez",
+    "via_cape",
+    "via_panama",
+    "red_sea",
+    "vessel_type_code",
+    "teu_capacity",
+    "vessel_age_years",
+    "speed_kn",
+    "month_sin",
+    "month_cos",
+    "weather_severity",
+    "origin_congestion",
+    "dest_congestion",
+    "monsoon_exposure",
+    "winter_exposure",
+    "peak_season",
+    "cny_exposure"
+  ],
+  "metrics": {
+    "mae_h": 7.36,
+    "rmse_h": 13.64,
+    "r2": 0.536,
+    "baseline_mae_h": 14.63,
+    "within_6h_pct": 61.6
+  },
+  "feature_importance": [
+    {
+      "feature": "via_suez",
+      "label": "Suez routing",
+      "importance": 0.1432
+    },
+    {
+      "feature": "winter_exposure",
+      "label": "Winter storm exposure",
+      "importance": 0.101
+    },
+    {
+      "feature": "monsoon_exposure",
+      "label": "Monsoon exposure",
+      "importance": 0.0996
+    },
+    {
+      "feature": "red_sea",
+      "label": "Red Sea transit",
+      "importance": 0.0848
+    },
+    {
+      "feature": "via_cape",
+      "label": "Cape routing",
+      "importance": 0.0824
+    },
+    {
+      "feature": "via_panama",
+      "label": "Panama routing",
+      "importance": 0.0752
+    },
+    {
+      "feature": "cny_exposure",
+      "label": "Chinese New Year",
+      "importance": 0.0745
+    },
+    {
+      "feature": "weather_severity",
+      "label": "Weather severity",
+      "importance": 0.0573
+    },
+    {
+      "feature": "peak_season",
+      "label": "Peak season",
+      "importance": 0.0507
+    },
+    {
+      "feature": "distance_nm",
+      "label": "Voyage distance",
+      "importance": 0.0478
+    },
+    {
+      "feature": "dest_congestion",
+      "label": "Destination port congestion",
+      "importance": 0.0406
+    },
+    {
+      "feature": "vessel_age_years",
+      "label": "Vessel age",
+      "importance": 0.0261
+    },
+    {
+      "feature": "origin_congestion",
+      "label": "Origin port congestion",
+      "importance": 0.0252
+    },
+    {
+      "feature": "month_sin",
+      "label": "Season",
+      "importance": 0.0233
+    },
+    {
+      "feature": "speed_kn",
+      "label": "Service speed",
+      "importance": 0.0192
+    },
+    {
+      "feature": "month_cos",
+      "label": "Season",
+      "importance": 0.0185
+    },
+    {
+      "feature": "teu_capacity",
+      "label": "Ship size (TEU)",
+      "importance": 0.0178
+    },
+    {
+      "feature": "vessel_type_code",
+      "label": "Vessel type",
+      "importance": 0.0128
+    }
+  ],
+  "trained_at": "2026-11-29T05:21:04.290293+00:00"
+}
