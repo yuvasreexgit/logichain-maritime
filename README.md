@@ -8,7 +8,7 @@ LogiChain AI brings these capabilities together in one platform:
 
 | Module | What it does | Technique |
 |---|---|---|
-| **AI Delay & ETA prediction** | Predicts each vessel's arrival delay and explains *why* (weather, congestion, routing, season…) | XGBoost regressor + SHAP contributions |
+| **AI Delay & ETA prediction** | Predicts each vessel's arrival delay and explains *why* (weather, congestion, routing, season…). **Validated on real AIS ship-tracking data** (see below) | XGBoost regressor + SHAP contributions |
 | **Voyage route optimization** | Generates real sea-lane alternatives (Suez vs Cape vs Panama), scores them on time, cost, CO₂ and risk; slow-steaming trade-off; multi-port rotation | `searoute` maritime network + Admiralty cubic fuel law + IMO CO₂ factor + Google OR-Tools (TSP) |
 | **Container demand forecasting** | Weekly TEU demand per trade lane with confidence bands and capacity recommendations | XGBoost on lag/seasonality features, recursive multi-step forecast |
 | **Container inventory & repositioning** | Empty-container stock per port and type (20′ dry, 40′ HC, 40′ reefer), safety stock at a 95% service level, shortage/surplus alerts, and the cheapest plan to move empties (or lease boxes) from surplus to deficit ports | Inventory theory (safety stock, reorder point) + min-cost transportation LP solved with Google OR-Tools (GLOP), compared against a greedy baseline |
@@ -169,14 +169,44 @@ logichain-maritime/
 
 ---
 
+## Real-data validation (AIS)
+
+The delay model in the live demo is trained on simulated voyages. To show that the approach works on real
+data, `backend/ml/ais_real.py` trains the same XGBoost approach on **real AIS ship-tracking data** from the
+Danish Maritime Authority (one week, 10–16 Feb 2025, about 856,000 position reports from cargo ships and tankers after filtering):
+
+* **Arrivals:** 775 real port arrivals by 483 vessels. An arrival is a ship that was under way and then stopped or moored for at least 1 hour.
+* **Prediction points:** 20,370, taken every 30 minutes from 1 to 36 hours before each arrival. Each point uses only what was known at that moment: position, speed history, ship size, the ETA the crew broadcast, and the distance to the berth.
+* **Time split:** trained on 10–13 Feb and tested on 14–16 Feb, days the model never saw.
+
+| Predicting hours until arrival (test days) | Median error | Mean error | Within ±1 h |
+|---|---|---|---|
+| **XGBoost model** | **0.97 h (58 min)** | **2.17 h** | **50.8%** |
+| Distance ÷ current speed | 1.93 h | 4.01 h | 30.4% |
+| Ship's own reported ETA (AIS) | 1.56 h | 9.99 h | 37.2% |
+
+The model's median error is **39% lower than the ship's own ETA** and 50% lower than distance ÷ speed. The ETA
+comparison uses only the points where the crew had entered a plausible ETA. Its mean error is high because
+crews often leave ETAs days out of date. The Delay Predictor page shows these results under *Validated on real ship data*.
+
+To reproduce: download `aisdk-2025-02-10.zip` to `aisdk-2025-02-16.zip` from http://aisdata.ais.dk/ into
+`backend/ml/data/ais_raw/`, then run `python -m ml.ais_real all`. The processed prediction points
+(`ml/data/ais_snapshots.csv.gz`) are included, so `python -m ml.ais_real train` works without the 3.7 GB download.
+*Contains AIS data from the Danish Maritime Authority.*
+
+**Limitations:** the data covers Danish and nearby waters (short-sea and coastal voyages, up to about 36 h), not long ocean
+crossings. The berth position is taken from the actual arrival; in live use it would come from the declared destination port.
+
+---
+
 ## Honest notes on data and limitations (be ready for these questions)
 
-* **Training data is simulated, not real AIS.** Real AIS archives (NOAA MarineCadastre, Danish Maritime Authority)
+* **The live demo's delay model uses simulated training data** (the approach is validated on real AIS, see above). Real AIS archives (NOAA MarineCadastre, Danish Maritime Authority)
   are many GB and need heavy cleaning. `ml/synth.py` generates 24,000 voyages whose delay mechanics follow documented
   drivers: berth congestion, weather exposure, SW monsoon, winter storms, peak season, Chinese New Year, canal queues,
   Panama drought, Red Sea security, vessel age, plus about 4% random disruptions (strikes, breakdowns) that no model can predict.
   That is why R² is about 0.54 rather than 0.99: the model can't predict pure randomness, which is realistic.
-  **Future work:** swap in real AIS voyages with the same feature schema. The pipeline doesn't change.
+  **Future work:** train the live model on global AIS voyages (long ocean crossings) with the same feature schema.
 * **Vessel positions are simulated** (time-accelerated ×30) along real sea-lane geometry, standing in for a live AIS feed.
 * **Local blockchain.** Hardhat's dev chain uses publicly known test keys, and each organisation is a dev account.
   In production this would be a permissioned consortium chain (e.g. Hyperledger Besu or Fabric) with wallets per organisation.

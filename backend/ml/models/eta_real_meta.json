@@ -1,0 +1,1729 @@
+{
+ "source": "Danish Maritime Authority historical AIS data (aisdata.ais.dk)",
+ "attribution": "Contains AIS data from the Danish Maritime Authority",
+ "files": [
+  "aisdk-2025-02-10.zip",
+  "aisdk-2025-02-11.zip",
+  "aisdk-2025-02-12.zip",
+  "aisdk-2025-02-13.zip",
+  "aisdk-2025-02-14.zip",
+  "aisdk-2025-02-15.zip",
+  "aisdk-2025-02-16.zip"
+ ],
+ "date_range": [
+  "2025-02-10 00:00:00",
+  "2025-02-16 22:54:54"
+ ],
+ "vessel_types": [
+  "Cargo",
+  "Tanker"
+ ],
+ "n_vessels": 483,
+ "n_arrivals": 775,
+ "n_snapshots": 20370,
+ "train": {
+  "snapshots": 10709,
+  "arrivals": 427,
+  "until": "2025-02-14"
+ },
+ "test": {
+  "snapshots": 9661,
+  "arrivals": 348,
+  "from": "2025-02-14"
+ },
+ "pct_with_reported_eta": 87.5,
+ "metrics": {
+  "model": {
+   "mae_h": 2.17,
+   "median_ae_h": 0.97,
+   "rmse_h": 4.14,
+   "within_1h_pct": 50.8,
+   "within_2h_pct": 71.8,
+   "n": 9661
+  },
+  "baseline_naive_speed": {
+   "mae_h": 4.01,
+   "median_ae_h": 1.93,
+   "rmse_h": 8.57,
+   "within_1h_pct": 30.4,
+   "within_2h_pct": 51.3,
+   "n": 9661
+  },
+  "model_on_eta_subset": {
+   "mae_h": 1.95,
+   "median_ae_h": 0.95,
+   "rmse_h": 3.6,
+   "within_1h_pct": 51.5,
+   "within_2h_pct": 73.2,
+   "n": 8333
+  },
+  "baseline_reported_eta": {
+   "mae_h": 9.99,
+   "median_ae_h": 1.56,
+   "rmse_h": 29.31,
+   "within_1h_pct": 37.2,
+   "within_2h_pct": 62.8,
+   "n": 8333
+  }
+ },
+ "by_horizon": [
+  {
+   "horizon": "1-3 h",
+   "model": 0.56,
+   "naive": 0.67,
+   "reported": 9.15,
+   "n": 1435
+  },
+  {
+   "horizon": "3-6 h",
+   "model": 0.79,
+   "naive": 1.32,
+   "reported": 9.37,
+   "n": 1532
+  },
+  {
+   "horizon": "6-12 h",
+   "model": 1.2,
+   "naive": 2.41,
+   "reported": 9.27,
+   "n": 2557
+  },
+  {
+   "horizon": "12-24 h",
+   "model": 2.64,
+   "naive": 5.42,
+   "reported": 11.26,
+   "n": 3039
+  },
+  {
+   "horizon": "24-36 h",
+   "model": 7.55,
+   "naive": 12.73,
+   "reported": 9.91,
+   "n": 1034
+  }
+ ],
+ "feature_importance": {
+  "naive_h": 0.7773000001907349,
+  "dist_nm": 0.07159999758005142,
+  "reported_eta_h": 0.030500000342726707,
+  "naive_mean_h": 0.029999999329447746,
+  "sog": 0.01119999960064888,
+  "weekday": 0.009499999694526196,
+  "lat": 0.00800000037997961,
+  "sog_mean_3h": 0.007799999788403511,
+  "has_reported_eta": 0.007499999832361937,
+  "length": 0.0066999997943639755,
+  "lon": 0.0066999997943639755,
+  "sog_max_3h": 0.006500000134110451,
+  "draught": 0.006200000178068876,
+  "cog_change_3h": 0.004699999932199717,
+  "width": 0.004600000102072954,
+  "is_tanker": 0.004600000102072954,
+  "sog_std_3h": 0.003599999938160181,
+  "hour": 0.003100000089034438
+ },
+ "scatter": [
+  {
+   "actual": 9.33,
+   "pred": 8.8
+  },
+  {
+   "actual": 3.33,
+   "pred": 3.52
+  },
+  {
+   "actual": 15.83,
+   "pred": 9.58
+  },
+  {
+   "actual": 2.33,
+   "pred": 2.2
+  },
+  {
+   "actual": 10.47,
+   "pred": 9.31
+  },
+  {
+   "actual": 6.1,
+   "pred": 6.51
+  },
+  {
+   "actual": 2.01,
+   "pred": 2.22
+  },
+  {
+   "actual": 11.33,
+   "pred": 10.12
+  },
+  {
+   "actual": 35.34,
+   "pred": 2.2
+  },
+  {
+   "actual": 13.74,
+   "pred": 11.94
+  },
+  {
+   "actual": 11.48,
+   "pred": 11.25
+  },
+  {
+   "actual": 2.67,
+   "pred": 3.5
+  },
+  {
+   "actual": 8.67,
+   "pred": 9.26
+  },
+  {
+   "actual": 19.5,
+   "pred": 21.68
+  },
+  {
+   "actual": 14.9,
+   "pred": 12.65
+  },
+  {
+   "actual": 12.24,
+   "pred": 9.49
+  },
+  {
+   "actual": 20.08,
+   "pred": 26.63
+  },
+  {
+   "actual": 22.08,
+   "pred": 22.02
+  },
+  {
+   "actual": 18.67,
+   "pred": 19.5
+  },
+  {
+   "actual": 24.14,
+   "pred": 24.69
+  },
+  {
+   "actual": 32.13,
+   "pred": 29.14
+  },
+  {
+   "actual": 10.74,
+   "pred": 9.58
+  },
+  {
+   "actual": 21.48,
+   "pred": 21.38
+  },
+  {
+   "actual": 16.92,
+   "pred": 15.01
+  },
+  {
+   "actual": 12.5,
+   "pred": 11.19
+  },
+  {
+   "actual": 4.0,
+   "pred": 4.66
+  },
+  {
+   "actual": 7.33,
+   "pred": 7.99
+  },
+  {
+   "actual": 3.08,
+   "pred": 3.64
+  },
+  {
+   "actual": 1.07,
+   "pred": 0.94
+  },
+  {
+   "actual": 2.34,
+   "pred": 2.7
+  },
+  {
+   "actual": 2.0,
+   "pred": 1.74
+  },
+  {
+   "actual": 25.6,
+   "pred": 17.88
+  },
+  {
+   "actual": 9.08,
+   "pred": 12.59
+  },
+  {
+   "actual": 16.23,
+   "pred": 17.04
+  },
+  {
+   "actual": 18.22,
+   "pred": 18.62
+  },
+  {
+   "actual": 3.87,
+   "pred": 4.69
+  },
+  {
+   "actual": 2.17,
+   "pred": 2.43
+  },
+  {
+   "actual": 8.5,
+   "pred": 8.36
+  },
+  {
+   "actual": 13.83,
+   "pred": 13.04
+  },
+  {
+   "actual": 32.08,
+   "pred": 18.89
+  },
+  {
+   "actual": 21.82,
+   "pred": 22.15
+  },
+  {
+   "actual": 22.67,
+   "pred": 25.94
+  },
+  {
+   "actual": 7.71,
+   "pred": 6.67
+  },
+  {
+   "actual": 13.92,
+   "pred": 11.08
+  },
+  {
+   "actual": 15.25,
+   "pred": 17.26
+  },
+  {
+   "actual": 16.92,
+   "pred": 16.43
+  },
+  {
+   "actual": 10.67,
+   "pred": 9.41
+  },
+  {
+   "actual": 17.4,
+   "pred": 13.4
+  },
+  {
+   "actual": 4.08,
+   "pred": 4.94
+  },
+  {
+   "actual": 4.58,
+   "pred": 3.44
+  },
+  {
+   "actual": 12.58,
+   "pred": 11.9
+  },
+  {
+   "actual": 3.04,
+   "pred": 2.72
+  },
+  {
+   "actual": 5.83,
+   "pred": 7.24
+  },
+  {
+   "actual": 1.0,
+   "pred": 1.74
+  },
+  {
+   "actual": 9.14,
+   "pred": 9.52
+  },
+  {
+   "actual": 18.34,
+   "pred": 1.09
+  },
+  {
+   "actual": 7.58,
+   "pred": 8.05
+  },
+  {
+   "actual": 21.92,
+   "pred": 18.49
+  },
+  {
+   "actual": 11.82,
+   "pred": 11.24
+  },
+  {
+   "actual": 2.08,
+   "pred": 2.27
+  },
+  {
+   "actual": 12.58,
+   "pred": 12.75
+  },
+  {
+   "actual": 6.33,
+   "pred": 7.17
+  },
+  {
+   "actual": 9.0,
+   "pred": 8.84
+  },
+  {
+   "actual": 6.02,
+   "pred": 5.93
+  },
+  {
+   "actual": 2.92,
+   "pred": 3.77
+  },
+  {
+   "actual": 10.92,
+   "pred": 8.81
+  },
+  {
+   "actual": 11.83,
+   "pred": 10.82
+  },
+  {
+   "actual": 2.08,
+   "pred": 2.86
+  },
+  {
+   "actual": 17.08,
+   "pred": 13.98
+  },
+  {
+   "actual": 21.67,
+   "pred": 16.53
+  },
+  {
+   "actual": 11.17,
+   "pred": 11.82
+  },
+  {
+   "actual": 1.25,
+   "pred": 1.43
+  },
+  {
+   "actual": 35.25,
+   "pred": 9.38
+  },
+  {
+   "actual": 3.5,
+   "pred": 2.41
+  },
+  {
+   "actual": 7.21,
+   "pred": 6.27
+  },
+  {
+   "actual": 15.67,
+   "pred": 14.99
+  },
+  {
+   "actual": 5.17,
+   "pred": 5.77
+  },
+  {
+   "actual": 7.0,
+   "pred": 6.38
+  },
+  {
+   "actual": 19.58,
+   "pred": 21.79
+  },
+  {
+   "actual": 24.31,
+   "pred": 25.04
+  },
+  {
+   "actual": 4.08,
+   "pred": 3.27
+  },
+  {
+   "actual": 4.83,
+   "pred": 5.24
+  },
+  {
+   "actual": 12.33,
+   "pred": 12.19
+  },
+  {
+   "actual": 13.25,
+   "pred": 14.37
+  },
+  {
+   "actual": 13.92,
+   "pred": 12.9
+  },
+  {
+   "actual": 4.5,
+   "pred": 4.25
+  },
+  {
+   "actual": 7.33,
+   "pred": 7.76
+  },
+  {
+   "actual": 3.9,
+   "pred": 6.32
+  },
+  {
+   "actual": 6.66,
+   "pred": 7.54
+  },
+  {
+   "actual": 6.5,
+   "pred": 5.79
+  },
+  {
+   "actual": 8.92,
+   "pred": 6.78
+  },
+  {
+   "actual": 16.98,
+   "pred": 17.97
+  },
+  {
+   "actual": 6.5,
+   "pred": 5.89
+  },
+  {
+   "actual": 3.08,
+   "pred": 4.07
+  },
+  {
+   "actual": 3.42,
+   "pred": 2.9
+  },
+  {
+   "actual": 3.82,
+   "pred": 3.71
+  },
+  {
+   "actual": 8.0,
+   "pred": 7.11
+  },
+  {
+   "actual": 12.08,
+   "pred": 10.96
+  },
+  {
+   "actual": 2.92,
+   "pred": 2.9
+  },
+  {
+   "actual": 3.42,
+   "pred": 3.41
+  },
+  {
+   "actual": 25.33,
+   "pred": 24.42
+  },
+  {
+   "actual": 10.33,
+   "pred": 9.42
+  },
+  {
+   "actual": 9.24,
+   "pred": 9.02
+  },
+  {
+   "actual": 19.83,
+   "pred": 17.12
+  },
+  {
+   "actual": 11.75,
+   "pred": 12.63
+  },
+  {
+   "actual": 29.74,
+   "pred": 27.36
+  },
+  {
+   "actual": 10.58,
+   "pred": 14.73
+  },
+  {
+   "actual": 9.67,
+   "pred": 7.2
+  },
+  {
+   "actual": 15.66,
+   "pred": 16.31
+  },
+  {
+   "actual": 10.17,
+   "pred": 6.29
+  },
+  {
+   "actual": 23.08,
+   "pred": 24.11
+  },
+  {
+   "actual": 2.03,
+   "pred": 1.94
+  },
+  {
+   "actual": 1.67,
+   "pred": 1.94
+  },
+  {
+   "actual": 17.47,
+   "pred": 16.78
+  },
+  {
+   "actual": 1.83,
+   "pred": 2.31
+  },
+  {
+   "actual": 15.34,
+   "pred": 13.45
+  },
+  {
+   "actual": 7.14,
+   "pred": 8.5
+  },
+  {
+   "actual": 25.36,
+   "pred": 22.62
+  },
+  {
+   "actual": 4.49,
+   "pred": 3.94
+  },
+  {
+   "actual": 6.5,
+   "pred": 2.72
+  },
+  {
+   "actual": 4.84,
+   "pred": 1.82
+  },
+  {
+   "actual": 13.05,
+   "pred": 12.3
+  },
+  {
+   "actual": 9.42,
+   "pred": 13.41
+  },
+  {
+   "actual": 13.59,
+   "pred": 13.05
+  },
+  {
+   "actual": 8.67,
+   "pred": 8.64
+  },
+  {
+   "actual": 20.17,
+   "pred": 19.16
+  },
+  {
+   "actual": 6.42,
+   "pred": 5.58
+  },
+  {
+   "actual": 14.79,
+   "pred": 14.97
+  },
+  {
+   "actual": 2.33,
+   "pred": 2.09
+  },
+  {
+   "actual": 8.42,
+   "pred": 8.91
+  },
+  {
+   "actual": 4.42,
+   "pred": 6.14
+  },
+  {
+   "actual": 7.33,
+   "pred": 5.38
+  },
+  {
+   "actual": 33.58,
+   "pred": 27.88
+  },
+  {
+   "actual": 8.83,
+   "pred": 7.32
+  },
+  {
+   "actual": 2.29,
+   "pred": 3.8
+  },
+  {
+   "actual": 16.67,
+   "pred": 17.31
+  },
+  {
+   "actual": 17.5,
+   "pred": 17.69
+  },
+  {
+   "actual": 5.08,
+   "pred": 4.25
+  },
+  {
+   "actual": 11.0,
+   "pred": 13.23
+  },
+  {
+   "actual": 1.67,
+   "pred": 1.49
+  },
+  {
+   "actual": 13.52,
+   "pred": 10.34
+  },
+  {
+   "actual": 14.24,
+   "pred": 12.68
+  },
+  {
+   "actual": 33.83,
+   "pred": 24.09
+  },
+  {
+   "actual": 17.25,
+   "pred": 17.14
+  },
+  {
+   "actual": 6.5,
+   "pred": 6.6
+  },
+  {
+   "actual": 1.0,
+   "pred": 1.23
+  },
+  {
+   "actual": 20.73,
+   "pred": 21.28
+  },
+  {
+   "actual": 10.64,
+   "pred": 11.8
+  },
+  {
+   "actual": 35.05,
+   "pred": 29.48
+  },
+  {
+   "actual": 7.16,
+   "pred": 7.54
+  },
+  {
+   "actual": 2.23,
+   "pred": 1.43
+  },
+  {
+   "actual": 6.92,
+   "pred": 7.34
+  },
+  {
+   "actual": 29.0,
+   "pred": 28.63
+  },
+  {
+   "actual": 11.25,
+   "pred": 10.95
+  },
+  {
+   "actual": 14.73,
+   "pred": 15.11
+  },
+  {
+   "actual": 16.58,
+   "pred": 14.71
+  },
+  {
+   "actual": 32.08,
+   "pred": 24.19
+  },
+  {
+   "actual": 7.83,
+   "pred": 5.0
+  },
+  {
+   "actual": 8.31,
+   "pred": 9.7
+  },
+  {
+   "actual": 2.75,
+   "pred": 2.27
+  },
+  {
+   "actual": 19.55,
+   "pred": 19.48
+  },
+  {
+   "actual": 6.92,
+   "pred": 3.88
+  },
+  {
+   "actual": 1.09,
+   "pred": 1.06
+  },
+  {
+   "actual": 8.74,
+   "pred": 6.78
+  },
+  {
+   "actual": 23.42,
+   "pred": 5.07
+  },
+  {
+   "actual": 9.08,
+   "pred": 9.23
+  },
+  {
+   "actual": 8.75,
+   "pred": 7.5
+  },
+  {
+   "actual": 1.92,
+   "pred": 5.23
+  },
+  {
+   "actual": 1.47,
+   "pred": 2.1
+  },
+  {
+   "actual": 2.17,
+   "pred": 2.95
+  },
+  {
+   "actual": 18.08,
+   "pred": 17.77
+  },
+  {
+   "actual": 7.08,
+   "pred": 5.73
+  },
+  {
+   "actual": 13.14,
+   "pred": 13.98
+  },
+  {
+   "actual": 12.0,
+   "pred": 11.95
+  },
+  {
+   "actual": 10.59,
+   "pred": 9.98
+  },
+  {
+   "actual": 5.25,
+   "pred": 4.62
+  },
+  {
+   "actual": 11.49,
+   "pred": 11.27
+  },
+  {
+   "actual": 14.92,
+   "pred": 11.25
+  },
+  {
+   "actual": 4.4,
+   "pred": 4.94
+  },
+  {
+   "actual": 15.58,
+   "pred": 13.83
+  },
+  {
+   "actual": 17.33,
+   "pred": 17.09
+  },
+  {
+   "actual": 12.74,
+   "pred": 12.39
+  },
+  {
+   "actual": 14.14,
+   "pred": 14.04
+  },
+  {
+   "actual": 17.42,
+   "pred": 15.15
+  },
+  {
+   "actual": 1.08,
+   "pred": 1.09
+  },
+  {
+   "actual": 4.5,
+   "pred": 4.77
+  },
+  {
+   "actual": 34.49,
+   "pred": 30.03
+  },
+  {
+   "actual": 8.99,
+   "pred": 7.93
+  },
+  {
+   "actual": 2.74,
+   "pred": 1.41
+  },
+  {
+   "actual": 8.66,
+   "pred": 9.42
+  },
+  {
+   "actual": 5.04,
+   "pred": 6.49
+  },
+  {
+   "actual": 10.33,
+   "pred": 10.64
+  },
+  {
+   "actual": 19.42,
+   "pred": 20.1
+  },
+  {
+   "actual": 8.56,
+   "pred": 10.6
+  },
+  {
+   "actual": 5.83,
+   "pred": 3.94
+  },
+  {
+   "actual": 6.81,
+   "pred": 5.8
+  },
+  {
+   "actual": 5.64,
+   "pred": 6.23
+  },
+  {
+   "actual": 4.64,
+   "pred": 5.58
+  },
+  {
+   "actual": 4.67,
+   "pred": 4.19
+  },
+  {
+   "actual": 13.58,
+   "pred": 16.41
+  },
+  {
+   "actual": 15.83,
+   "pred": 13.32
+  },
+  {
+   "actual": 14.14,
+   "pred": 14.87
+  },
+  {
+   "actual": 4.79,
+   "pred": 6.45
+  },
+  {
+   "actual": 3.67,
+   "pred": 3.88
+  },
+  {
+   "actual": 12.83,
+   "pred": 11.5
+  },
+  {
+   "actual": 16.33,
+   "pred": 15.9
+  },
+  {
+   "actual": 8.5,
+   "pred": 7.1
+  },
+  {
+   "actual": 13.83,
+   "pred": 12.7
+  },
+  {
+   "actual": 5.17,
+   "pred": 5.4
+  },
+  {
+   "actual": 10.08,
+   "pred": 9.75
+  },
+  {
+   "actual": 22.42,
+   "pred": 9.83
+  },
+  {
+   "actual": 12.57,
+   "pred": 12.66
+  },
+  {
+   "actual": 14.42,
+   "pred": 13.84
+  },
+  {
+   "actual": 6.73,
+   "pred": 6.92
+  },
+  {
+   "actual": 8.5,
+   "pred": 9.29
+  },
+  {
+   "actual": 3.33,
+   "pred": 1.2
+  },
+  {
+   "actual": 25.05,
+   "pred": 20.73
+  },
+  {
+   "actual": 14.67,
+   "pred": 14.83
+  },
+  {
+   "actual": 4.83,
+   "pred": 4.93
+  },
+  {
+   "actual": 14.36,
+   "pred": 15.56
+  },
+  {
+   "actual": 13.17,
+   "pred": 13.8
+  },
+  {
+   "actual": 11.99,
+   "pred": 12.55
+  },
+  {
+   "actual": 7.25,
+   "pred": 8.17
+  },
+  {
+   "actual": 26.42,
+   "pred": 21.94
+  },
+  {
+   "actual": 12.42,
+   "pred": 9.75
+  },
+  {
+   "actual": 6.83,
+   "pred": 6.86
+  },
+  {
+   "actual": 32.33,
+   "pred": 28.86
+  },
+  {
+   "actual": 23.67,
+   "pred": 27.13
+  },
+  {
+   "actual": 8.55,
+   "pred": 9.01
+  },
+  {
+   "actual": 17.58,
+   "pred": 21.28
+  },
+  {
+   "actual": 10.79,
+   "pred": 9.46
+  },
+  {
+   "actual": 6.81,
+   "pred": 4.06
+  },
+  {
+   "actual": 1.07,
+   "pred": 1.27
+  },
+  {
+   "actual": 29.42,
+   "pred": 26.33
+  },
+  {
+   "actual": 8.83,
+   "pred": 8.71
+  },
+  {
+   "actual": 7.75,
+   "pred": 8.27
+  },
+  {
+   "actual": 9.33,
+   "pred": 8.78
+  },
+  {
+   "actual": 1.33,
+   "pred": 1.33
+  },
+  {
+   "actual": 1.66,
+   "pred": 2.69
+  },
+  {
+   "actual": 14.83,
+   "pred": 12.69
+  },
+  {
+   "actual": 2.83,
+   "pred": 2.99
+  },
+  {
+   "actual": 10.58,
+   "pred": 10.1
+  },
+  {
+   "actual": 19.92,
+   "pred": 18.63
+  },
+  {
+   "actual": 13.5,
+   "pred": 13.33
+  },
+  {
+   "actual": 26.79,
+   "pred": 26.36
+  },
+  {
+   "actual": 32.99,
+   "pred": 29.28
+  },
+  {
+   "actual": 17.98,
+   "pred": 25.79
+  },
+  {
+   "actual": 6.64,
+   "pred": 7.42
+  },
+  {
+   "actual": 27.83,
+   "pred": 4.63
+  },
+  {
+   "actual": 22.11,
+   "pred": 16.44
+  },
+  {
+   "actual": 1.81,
+   "pred": 1.08
+  },
+  {
+   "actual": 26.05,
+   "pred": 22.1
+  },
+  {
+   "actual": 1.08,
+   "pred": 1.68
+  },
+  {
+   "actual": 2.33,
+   "pred": 1.08
+  },
+  {
+   "actual": 1.31,
+   "pred": 1.51
+  },
+  {
+   "actual": 31.56,
+   "pred": 4.64
+  },
+  {
+   "actual": 23.86,
+   "pred": 20.74
+  },
+  {
+   "actual": 10.58,
+   "pred": 10.68
+  },
+  {
+   "actual": 5.58,
+   "pred": 4.75
+  },
+  {
+   "actual": 9.0,
+   "pred": 10.98
+  },
+  {
+   "actual": 1.08,
+   "pred": 1.29
+  },
+  {
+   "actual": 22.64,
+   "pred": 21.63
+  },
+  {
+   "actual": 9.42,
+   "pred": 9.51
+  },
+  {
+   "actual": 3.92,
+   "pred": 4.5
+  },
+  {
+   "actual": 7.15,
+   "pred": 7.8
+  },
+  {
+   "actual": 3.12,
+   "pred": 3.39
+  },
+  {
+   "actual": 23.55,
+   "pred": 21.84
+  },
+  {
+   "actual": 20.92,
+   "pred": 17.07
+  },
+  {
+   "actual": 31.67,
+   "pred": 27.88
+  },
+  {
+   "actual": 12.08,
+   "pred": 12.86
+  },
+  {
+   "actual": 2.92,
+   "pred": 2.84
+  },
+  {
+   "actual": 28.92,
+   "pred": 26.17
+  },
+  {
+   "actual": 3.25,
+   "pred": 4.29
+  },
+  {
+   "actual": 3.66,
+   "pred": 3.12
+  },
+  {
+   "actual": 21.5,
+   "pred": 20.37
+  },
+  {
+   "actual": 13.18,
+   "pred": 13.71
+  },
+  {
+   "actual": 3.67,
+   "pred": 3.59
+  },
+  {
+   "actual": 17.33,
+   "pred": 14.77
+  },
+  {
+   "actual": 11.58,
+   "pred": 10.7
+  },
+  {
+   "actual": 2.08,
+   "pred": 2.3
+  },
+  {
+   "actual": 6.0,
+   "pred": 5.53
+  },
+  {
+   "actual": 27.25,
+   "pred": 22.61
+  },
+  {
+   "actual": 6.62,
+   "pred": 6.34
+  },
+  {
+   "actual": 1.87,
+   "pred": 2.13
+  },
+  {
+   "actual": 1.08,
+   "pred": 0.91
+  },
+  {
+   "actual": 11.31,
+   "pred": 10.93
+  },
+  {
+   "actual": 3.33,
+   "pred": 1.57
+  },
+  {
+   "actual": 10.5,
+   "pred": 9.28
+  },
+  {
+   "actual": 7.83,
+   "pred": 8.49
+  },
+  {
+   "actual": 11.42,
+   "pred": 9.88
+  },
+  {
+   "actual": 27.63,
+   "pred": 19.22
+  },
+  {
+   "actual": 26.56,
+   "pred": 25.58
+  },
+  {
+   "actual": 5.25,
+   "pred": 5.66
+  },
+  {
+   "actual": 9.83,
+   "pred": 10.99
+  },
+  {
+   "actual": 10.83,
+   "pred": 8.96
+  },
+  {
+   "actual": 12.08,
+   "pred": 12.12
+  },
+  {
+   "actual": 4.42,
+   "pred": 2.97
+  },
+  {
+   "actual": 28.83,
+   "pred": 27.53
+  },
+  {
+   "actual": 7.25,
+   "pred": 7.39
+  },
+  {
+   "actual": 29.99,
+   "pred": 28.75
+  },
+  {
+   "actual": 9.58,
+   "pred": 9.59
+  },
+  {
+   "actual": 3.58,
+   "pred": 3.91
+  },
+  {
+   "actual": 6.33,
+   "pred": 4.08
+  },
+  {
+   "actual": 6.0,
+   "pred": 5.31
+  },
+  {
+   "actual": 8.58,
+   "pred": 8.28
+  },
+  {
+   "actual": 1.42,
+   "pred": 1.34
+  },
+  {
+   "actual": 13.92,
+   "pred": 13.19
+  },
+  {
+   "actual": 31.67,
+   "pred": 24.51
+  },
+  {
+   "actual": 1.75,
+   "pred": 1.67
+  },
+  {
+   "actual": 5.17,
+   "pred": 5.45
+  },
+  {
+   "actual": 4.08,
+   "pred": 3.7
+  },
+  {
+   "actual": 23.33,
+   "pred": 22.58
+  },
+  {
+   "actual": 4.5,
+   "pred": 4.71
+  },
+  {
+   "actual": 2.83,
+   "pred": 4.98
+  },
+  {
+   "actual": 18.92,
+   "pred": 22.69
+  },
+  {
+   "actual": 6.14,
+   "pred": 6.22
+  },
+  {
+   "actual": 20.58,
+   "pred": 9.5
+  },
+  {
+   "actual": 25.67,
+   "pred": 27.42
+  },
+  {
+   "actual": 1.25,
+   "pred": 1.33
+  },
+  {
+   "actual": 13.97,
+   "pred": 12.88
+  },
+  {
+   "actual": 15.17,
+   "pred": 15.73
+  },
+  {
+   "actual": 2.83,
+   "pred": 2.86
+  },
+  {
+   "actual": 14.42,
+   "pred": 16.49
+  },
+  {
+   "actual": 18.33,
+   "pred": 8.28
+  },
+  {
+   "actual": 24.81,
+   "pred": 25.71
+  },
+  {
+   "actual": 4.0,
+   "pred": 3.65
+  },
+  {
+   "actual": 23.29,
+   "pred": 23.1
+  },
+  {
+   "actual": 1.75,
+   "pred": 1.77
+  },
+  {
+   "actual": 1.58,
+   "pred": 1.56
+  },
+  {
+   "actual": 26.17,
+   "pred": 27.66
+  },
+  {
+   "actual": 29.63,
+   "pred": 17.89
+  },
+  {
+   "actual": 1.0,
+   "pred": 1.95
+  },
+  {
+   "actual": 35.33,
+   "pred": 15.02
+  },
+  {
+   "actual": 5.83,
+   "pred": 6.57
+  },
+  {
+   "actual": 14.64,
+   "pred": 13.95
+  },
+  {
+   "actual": 9.33,
+   "pred": 10.3
+  },
+  {
+   "actual": 14.84,
+   "pred": 15.04
+  },
+  {
+   "actual": 16.74,
+   "pred": 15.29
+  },
+  {
+   "actual": 10.58,
+   "pred": 14.04
+  },
+  {
+   "actual": 21.33,
+   "pred": 21.64
+  },
+  {
+   "actual": 14.25,
+   "pred": 10.19
+  },
+  {
+   "actual": 10.42,
+   "pred": 15.82
+  },
+  {
+   "actual": 7.33,
+   "pred": 7.99
+  },
+  {
+   "actual": 2.92,
+   "pred": 4.11
+  },
+  {
+   "actual": 6.08,
+   "pred": 5.27
+  },
+  {
+   "actual": 13.98,
+   "pred": 12.23
+  },
+  {
+   "actual": 16.92,
+   "pred": 20.81
+  },
+  {
+   "actual": 14.42,
+   "pred": 14.64
+  },
+  {
+   "actual": 26.58,
+   "pred": 21.96
+  },
+  {
+   "actual": 1.92,
+   "pred": 2.28
+  },
+  {
+   "actual": 3.17,
+   "pred": 2.93
+  },
+  {
+   "actual": 22.14,
+   "pred": 20.19
+  },
+  {
+   "actual": 4.5,
+   "pred": 5.59
+  },
+  {
+   "actual": 23.0,
+   "pred": 15.7
+  },
+  {
+   "actual": 25.0,
+   "pred": 15.9
+  },
+  {
+   "actual": 2.32,
+   "pred": 1.84
+  },
+  {
+   "actual": 3.17,
+   "pred": 2.85
+  },
+  {
+   "actual": 14.75,
+   "pred": 15.41
+  },
+  {
+   "actual": 19.68,
+   "pred": 14.52
+  },
+  {
+   "actual": 11.67,
+   "pred": 10.53
+  },
+  {
+   "actual": 1.25,
+   "pred": 1.25
+  },
+  {
+   "actual": 11.99,
+   "pred": 12.41
+  },
+  {
+   "actual": 12.58,
+   "pred": 7.93
+  },
+  {
+   "actual": 12.58,
+   "pred": 13.26
+  },
+  {
+   "actual": 32.42,
+   "pred": 17.27
+  },
+  {
+   "actual": 7.16,
+   "pred": 8.98
+  },
+  {
+   "actual": 24.92,
+   "pred": 20.67
+  },
+  {
+   "actual": 14.92,
+   "pred": 13.66
+  },
+  {
+   "actual": 2.58,
+   "pred": 1.76
+  },
+  {
+   "actual": 27.17,
+   "pred": 27.1
+  },
+  {
+   "actual": 24.68,
+   "pred": 3.16
+  },
+  {
+   "actual": 1.92,
+   "pred": 1.73
+  },
+  {
+   "actual": 3.67,
+   "pred": 4.19
+  },
+  {
+   "actual": 16.5,
+   "pred": 19.11
+  },
+  {
+   "actual": 8.24,
+   "pred": 7.06
+  },
+  {
+   "actual": 10.58,
+   "pred": 10.46
+  },
+  {
+   "actual": 26.83,
+   "pred": 24.22
+  },
+  {
+   "actual": 1.42,
+   "pred": 5.83
+  },
+  {
+   "actual": 4.57,
+   "pred": 3.61
+  },
+  {
+   "actual": 27.33,
+   "pred": 21.09
+  },
+  {
+   "actual": 8.17,
+   "pred": 10.12
+  },
+  {
+   "actual": 9.97,
+   "pred": 9.11
+  },
+  {
+   "actual": 4.07,
+   "pred": 3.21
+  },
+  {
+   "actual": 3.0,
+   "pred": 3.89
+  },
+  {
+   "actual": 8.17,
+   "pred": 6.59
+  },
+  {
+   "actual": 2.14,
+   "pred": 2.07
+  },
+  {
+   "actual": 4.75,
+   "pred": 6.39
+  },
+  {
+   "actual": 8.09,
+   "pred": 6.67
+  },
+  {
+   "actual": 1.0,
+   "pred": 1.14
+  },
+  {
+   "actual": 7.46,
+   "pred": 8.64
+  },
+  {
+   "actual": 20.33,
+   "pred": 18.53
+  },
+  {
+   "actual": 2.92,
+   "pred": 3.89
+  },
+  {
+   "actual": 12.92,
+   "pred": 8.95
+  },
+  {
+   "actual": 10.9,
+   "pred": 10.05
+  },
+  {
+   "actual": 14.33,
+   "pred": 15.21
+  },
+  {
+   "actual": 8.5,
+   "pred": 9.1
+  },
+  {
+   "actual": 3.5,
+   "pred": 3.86
+  },
+  {
+   "actual": 5.33,
+   "pred": 3.45
+  },
+  {
+   "actual": 10.08,
+   "pred": 10.46
+  },
+  {
+   "actual": 8.08,
+   "pred": 9.98
+  }
+ ],
+ "method": "Arrival = vessel under way (>5 kn) comes to rest (<0.5 kn or Moored) for >= 1 h. Snapshots every 30 min, 1-36 h before arrival. Time split: earlier days train, later days test."
+}

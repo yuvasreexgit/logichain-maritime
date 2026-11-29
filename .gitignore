@@ -9,3 +9,7 @@ blockchain/artifacts/
 blockchain/cache/
 blockchain/deployments/
 .env
+
+# Raw AIS downloads (large)
+backend/ml/data/ais_raw/
+backend/ml/data/ais_real/

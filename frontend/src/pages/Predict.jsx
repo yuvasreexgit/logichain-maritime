@@ -5,6 +5,7 @@ import api from '../api'
 import { useFetch, fmt, fmtDate, RISK_COLORS } from '../utils'
 import { Card, ErrorBanner, Loading, Empty, RiskBadge, PortSelect } from '../components/ui'
 import { GRID, AXIS, BAR_TOOLTIP, REF_LINE, SERIES, axisTick } from '../chartTheme'
+import RealValidation from '../components/RealValidation'
 
 const today = new Date()
 const plus = (d) => { const x = new Date(today); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10) }
@@ -67,7 +68,7 @@ export default function Predict() {
       <div className="page-head">
         <div>
           <h1>Delay & ETA predictor</h1>
-          <p>XGBoost model trained on 24,000 simulated voyages that model real AIS, weather and port-congestion delay drivers, with per-factor (SHAP) explanations.</p>
+          <p>XGBoost model trained on 24,000 simulated voyages that model real AIS, weather and port-congestion delay drivers, with per-factor (SHAP) explanations, and validated on real AIS ship-tracking data (bottom of page).</p>
         </div>
       </div>
       <ErrorBanner error={ports.error || info.error} onRetry={() => { ports.reload(); info.reload() }} />
@@ -187,6 +188,7 @@ export default function Predict() {
           </Card>
         </div>
       </div>
+      <div style={{ marginTop: 18 }}><RealValidation /></div>
     </>
   )
 }

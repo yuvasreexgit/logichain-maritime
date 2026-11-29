@@ -118,3 +118,21 @@ def test_model_info(client):
     assert len(fi) >= 10
     assert sum(f["importance"] for f in fi) == pytest.approx(1.0, abs=0.01)
     datetime.fromisoformat(info["trained_at"])
+
+
+# --------------------------------------------------------------------------- real-data validation (ml/ais_real.py)
+def test_real_validation_endpoint(client):
+    from app.config import MODEL_DIR
+    r = client.get("/api/predict/real-validation")
+    if not (MODEL_DIR / "eta_real_meta.json").exists():
+        assert r.status_code == 404
+        pytest.skip("real AIS validation not run")
+    assert r.status_code == 200
+    d = r.json()
+    assert d["n_arrivals"] > 0 and d["n_snapshots"] > d["n_arrivals"]
+    m = d["metrics"]
+    for k in ("model", "baseline_naive_speed", "baseline_reported_eta", "model_on_eta_subset"):
+        assert m[k]["mae_h"] >= 0
+    # the learned model must beat the naive distance/speed rule on unseen days
+    assert m["model"]["mae_h"] < m["baseline_naive_speed"]["mae_h"]
+    assert "Danish Maritime Authority" in d["attribution"]

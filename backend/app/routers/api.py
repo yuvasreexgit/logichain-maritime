@@ -267,6 +267,17 @@ def model_info():
     return eta_model.model_info()
 
 
+@router.get("/predict/real-validation", tags=["ai"])
+def real_validation():
+    """Results of the same XGBoost approach trained and tested on real AIS ship-tracking data (ml/ais_real.py)."""
+    import json
+    from ..config import MODEL_DIR
+    f = MODEL_DIR / "eta_real_meta.json"
+    if not f.exists():
+        raise HTTPException(404, "Real-data validation has not been run yet (python -m ml.ais_real all)")
+    return json.loads(f.read_text(encoding="utf-8"))
+
+
 # --------------------------------------------------------------------------- optimization
 @router.post("/routes/optimize", tags=["optimization"])
 def optimize(body: OptimizeIn):
