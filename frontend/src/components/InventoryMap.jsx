@@ -1,19 +1,22 @@
 import { useEffect } from 'react'
-import { MapContainer, TileLayer, CircleMarker, Tooltip, Polyline, useMap } from 'react-leaflet'
+import { MapContainer, CircleMarker, Tooltip, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { fmt, fmtUsd, unwrapPath } from '../utils'
-import { TILE_PROPS } from './WorldMap'
+import { ThemedTiles } from './WorldMap'
+import { useTheme } from '../ThemeContext'
 
+/** Inventory status colours as CSS values (for legends / inline styles). */
 export const INV_STATUS_COLORS = {
-  shortage: '#FB7185',
-  low: '#FBBF24',
-  healthy: '#34D399',
-  surplus: '#60A5FA',
+  shortage: 'var(--danger)',
+  low: 'var(--warn)',
+  healthy: 'var(--success)',
+  surplus: 'var(--info)',
 }
+/** Same, resolved for Leaflet / SVG from theme tokens. */
+export const invStatusColors = (t) => ({ shortage: t.danger, low: t.warn, healthy: t.success, surplus: t.info })
 
 // ---------------------------------------------------------------- executed-plan animation
-const BOX_COLORS = ['#F59E0B', '#2DD4BF', '#FB7185', '#60A5FA']
 const SAIL_MS = 3800
 const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2)
 
@@ -32,6 +35,8 @@ function pointAlong(path, cum, total, k) {
  */
 function SailingBoxes({ run }) {
   const map = useMap()
+  const { tokens } = useTheme()
+  const boxColors = [tokens.accent, tokens.warn, tokens.danger, tokens.info]
   useEffect(() => {
     const moves = (run?.moves || []).filter((m) => m.mode === 'ship' && m.path?.length > 1)
     if (!moves.length || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
@@ -40,11 +45,11 @@ function SailingBoxes({ run }) {
       const path = unwrapPath(m.path)
       const cum = [0]
       for (let j = 1; j < path.length; j++) cum.push(cum[j - 1] + Math.hypot(path[j][0] - path[j - 1][0], path[j][1] - path[j - 1][1]))
-      L.polyline(path, { color: '#22D3EE', weight: 1.4, opacity: 0.4, dashArray: '3 6', interactive: false }).addTo(group)
+      L.polyline(path, { color: boxColors[0], weight: 1.4, opacity: 0.5, dashArray: '3 6', interactive: false }).addTo(group)
       const n = Math.min(3, 1 + Math.floor((m.qty_teu || 0) / 120))
       const markers = Array.from({ length: n }, (_, j) => L.marker(path[0], {
         interactive: false, keyboard: false, opacity: 0,
-        icon: L.divIcon({ className: 'tbox-wrap', html: `<span class="tbox" style="--bc:${BOX_COLORS[(i + j) % BOX_COLORS.length]}"></span>`, iconSize: [12, 8], iconAnchor: [6, 4] }),
+        icon: L.divIcon({ className: 'tbox-wrap', html: `<span class="tbox" style="--bc:${boxColors[(i + j) % boxColors.length]}"></span>`, iconSize: [12, 8], iconAnchor: [6, 4] }),
       }).addTo(group))
       return { m, path, cum, total: cum[cum.length - 1] || 1, markers, delay: i * 220, landed: false }
     })
@@ -73,7 +78,7 @@ function SailingBoxes({ run }) {
     }
     raf = requestAnimationFrame(step)
     return () => { cancelAnimationFrame(raf); clearTimeout(done); group.remove() }
-  }, [run, map])
+  }, [run, map]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
 
@@ -83,6 +88,8 @@ function SailingBoxes({ run }) {
  * dashed violet ring on the receiving port.
  */
 export default function InventoryMap({ ports = [], moves = [], selected, onSelect, height = 440, sailing }) {
+  const { tokens } = useTheme()
+  const statusColors = invStatusColors(tokens)
   const maxStock = Math.max(1, ...ports.map((p) => p.on_hand || 0))
   const shipMoves = moves.filter((m) => m.mode === 'ship' && m.path)
   const maxQty = Math.max(1, ...shipMoves.map((m) => m.qty_teu))
@@ -92,21 +99,14 @@ export default function InventoryMap({ ports = [], moves = [], selected, onSelec
 
   return (
     <MapContainer center={[22, 40]} zoom={2} minZoom={2} worldCopyJump className="map" style={{ height }} scrollWheelZoom>
-      <TileLayer {...TILE_PROPS} />
+      <ThemedTiles />
       <SailingBoxes run={sailing} />
 
       {shipMoves.map((m, i) => (
         <Polyline
-          key={`mvg-${i}-${m.from}-${m.to}`}
-          positions={unwrapPath(m.path)} interactive={false}
-          pathOptions={{ color: '#22D3EE', weight: 5 + 12 * (m.qty_teu / maxQty), opacity: 0.1, lineCap: 'round' }}
-        />
-      ))}
-      {shipMoves.map((m, i) => (
-        <Polyline
           key={`mv-${i}-${m.from}-${m.to}`}
           positions={unwrapPath(m.path)}
-          pathOptions={{ color: '#22D3EE', weight: 1.2 + 4 * (m.qty_teu / maxQty), opacity: 0.85, dashArray: '8 6', lineCap: 'round' }}
+          pathOptions={{ color: tokens.accent, weight: 1.5 + 4 * (m.qty_teu / maxQty), opacity: 0.9, dashArray: '8 6', lineCap: 'round' }}
         >
           <Tooltip sticky>
             <b>{m.from_name} → {m.to_name}</b><br />
@@ -120,7 +120,7 @@ export default function InventoryMap({ ports = [], moves = [], selected, onSelec
           key={`lease-${code}`}
           center={[byCode[code].lat, byCode[code].lon]}
           radius={16}
-          pathOptions={{ color: '#A78BFA', weight: 1.5, dashArray: '4 4', fill: false }}
+          pathOptions={{ color: tokens.violet, weight: 1.5, dashArray: '4 4', fill: false }}
         >
           <Tooltip direction="right">Lease {fmt(qty)} TEU at {byCode[code].name}</Tooltip>
         </CircleMarker>
@@ -128,13 +128,13 @@ export default function InventoryMap({ ports = [], moves = [], selected, onSelec
 
       {ports.map((p) => {
         const sel = p.port_code === selected
-        const color = INV_STATUS_COLORS[p.status] || '#8AA4B8'
+        const color = statusColors[p.status] || tokens.text3
         return (
           <CircleMarker
             key={`${p.port_code}-${sel ? 1 : 0}`}
             center={[p.lat, p.lon]}
             radius={5 + 9 * Math.sqrt((p.on_hand || 0) / maxStock)}
-            pathOptions={{ color: sel ? '#F0FDFF' : color, weight: sel ? 2.5 : 1, opacity: sel ? 1 : 0.9, fillColor: color, fillOpacity: sel ? 0.85 : 0.45, className: sel ? 'port-dot-hl' : 'port-dot' }}
+            pathOptions={{ color: sel ? tokens.text : color, weight: sel ? 2.5 : 1, opacity: 1, fillColor: color, fillOpacity: sel ? 0.85 : 0.5, className: sel ? 'port-dot-hl' : 'port-dot' }}
             eventHandlers={onSelect ? { click: () => onSelect(p.port_code) } : undefined}
           >
             <Tooltip direction="top">

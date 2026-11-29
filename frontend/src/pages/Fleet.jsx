@@ -5,6 +5,7 @@ import api from '../api'
 import { useFetch, fmt, fmtDate, RISK_COLORS } from '../utils'
 import { Card, ErrorBanner, Loading, Empty, RiskBadge, StatusPill } from '../components/ui'
 import WorldMap from '../components/WorldMap'
+import { useChartTheme } from '../chartTheme'
 
 export default function Fleet() {
   const vessels = useFetch('/vessels', { interval: 10000 })
@@ -13,6 +14,7 @@ export default function Fleet() {
   const [detail, setDetail] = useState(null)
   const [detailErr, setDetailErr] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
+  const { RISK, SERIES } = useChartTheme()
 
   useEffect(() => {
     if (!selId) { setDetail(null); return }
@@ -28,7 +30,7 @@ export default function Fleet() {
   const list = vessels.data || []
   const live = list.find((v) => v.id === selId)
   const sel = detail ? { ...detail, ...(live || {}) } : live
-  const routes = detail?.route?.length ? [{ path: detail.route, color: RISK_COLORS[sel?.delay_risk] || '#22D3EE', weight: 2.5, dash: '8 6' }] : []
+  const routes = detail?.route?.length ? [{ path: detail.route, color: RISK[sel?.delay_risk] || SERIES.accent, weight: 2.5, dash: '8 6' }] : []
 
   return (
     <>
@@ -70,8 +72,8 @@ export default function Fleet() {
                   </dl>
                   <div>
                     <div className="row-between small"><span className="muted">Voyage progress</span><b>{fmt((sel.progress || 0) * 100)}%</b></div>
-                    <div style={{ height: 6, background: 'rgba(125,211,252,.10)', borderRadius: 99, marginTop: 8, overflow: 'hidden' }}>
-                      <div style={{ width: `${(sel.progress || 0) * 100}%`, height: '100%', background: 'linear-gradient(90deg,#2DD4BF,#22D3EE)', boxShadow: '0 0 12px rgba(34,211,238,.7)', borderRadius: 99 }} />
+                    <div style={{ height: 6, background: 'var(--surface-3)', borderRadius: 99, marginTop: 8, overflow: 'hidden' }}>
+                      <div style={{ width: `${(sel.progress || 0) * 100}%`, height: '100%', background: 'var(--accent)', borderRadius: 99 }} />
                     </div>
                   </div>
                   <div className="grid grid-2" style={{ gap: 10 }}>

@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmt } from '../utils'
+import { MiniShip } from './Ships'
 
 const VB_W = 1000
 const H = 40 // px — the SVG is exactly this tall, so y units are pixels
@@ -111,14 +112,7 @@ export default function VoyageStrip({ vessels }) {
         <span className="voy-port end" style={{ top: swellY(VB_W) }} title={v.destination_name}><i /><em>{v.destination}</em></span>
         <span className="voy-ship" style={{ left: `${p * 100}%`, top: y, transform: `translate(-62%, -86%) rotate(${angle.toFixed(2)}deg)` }}>
           <span className="voy-bob">
-            <svg viewBox="0 0 46 22" aria-hidden="true">
-              <path d="M2 13.5 H38 Q42 13.2 45 11 L41.5 19 H6 Q3.4 17 2 13.5 Z" fill="#0B2236" stroke="#67E8F9" strokeWidth="1.1" strokeLinejoin="round" />
-              <path d="M6.5 13.5 V7.2 H8.6 V4.6 H15.4 V7.2 H16.6 V13.5" fill="#0B2236" stroke="#67E8F9" strokeWidth="1" strokeLinejoin="round" />
-              <path d="M19 13.5 V9.6 H24.6 V13.5 M25.4 13.5 V8.4 H31 V13.5 M31.8 13.5 V10.4 H36.4 V13.5" fill="none" stroke="#2DD4BF" strokeWidth=".9" />
-              <path d="M11.8 4.6 V1.2" stroke="#67E8F9" strokeWidth=".9" />
-              <circle cx="11.8" cy="1.2" r="1" fill="#F8FAFC" />
-              <circle cx="16" cy="6.4" r=".9" fill="#34D399" />
-            </svg>
+            <MiniShip />
           </span>
           <span className="voy-wake" />
         </span>

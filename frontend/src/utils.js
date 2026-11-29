@@ -26,7 +26,8 @@ export function shortHash(h, n = 6) {
   return h.length > 2 * n + 4 ? `${h.slice(0, n + 2)}…${h.slice(-n)}` : h
 }
 
-export const RISK_COLORS = { high: '#FB7185', medium: '#FBBF24', low: '#34D399' }
+/** Risk colours as CSS values (theme-aware). For SVG/Leaflet use useChartTheme().RISK instead. */
+export const RISK_COLORS = { high: 'var(--danger)', medium: 'var(--warn)', low: 'var(--success)' }
 
 export const STATUS_LABELS = {
   booked: 'Booked', gate_in: 'Gate In', loaded: 'Loaded', in_transit: 'In Transit',

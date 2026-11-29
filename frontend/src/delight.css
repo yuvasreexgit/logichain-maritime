@@ -6,9 +6,10 @@
 
 /* Real navigation lights burn steady — only a faint atmospheric scintillation, never a blink. */
 .nav-light { animation: scint 5.5s ease-in-out infinite; }
+.ill-win { fill: var(--ill-window); opacity: calc(.25 + .55 * var(--light-opacity)); }
 .nl-green { animation-delay: -1.7s; }
 .nl-red { animation-delay: -3.1s; }
-@keyframes scint { 0%, 100% { opacity: 1; } 38% { opacity: .84; } 52% { opacity: .97; } 70% { opacity: .88; } }
+@keyframes scint { 0%, 100% { opacity: var(--light-opacity); } 38% { opacity: calc(var(--light-opacity) * .84); } 52% { opacity: calc(var(--light-opacity) * .97); } 70% { opacity: calc(var(--light-opacity) * .88); } }
 
 /* ---------------------------------------------------------------- login: living sea */
 .scene[data-hidden] *, .scene[data-hidden] *::before, .scene[data-hidden] *::after { animation-play-state: paused !important; }
@@ -95,17 +96,17 @@
   100% { transform: translateY(114%) rotate(0deg); }
 }
 .whale-blow { position: absolute; left: 114px; bottom: 8px; }
-.whale-blow i { position: absolute; left: 0; top: 0; width: 3px; height: 3px; border-radius: 50%; background: rgba(226, 240, 250, .75); opacity: 0; animation: blow 1.9s ease-out forwards; }
+.whale-blow i { position: absolute; left: 0; top: 0; width: 3px; height: 3px; border-radius: 50%; background: var(--ill-foam); opacity: 0; animation: blow 1.9s ease-out forwards; }
 @keyframes blow {
   0% { transform: translate(0, 0) scale(.6); opacity: 0; }
   14% { opacity: .85; }
   100% { transform: translate(var(--bx), var(--by)) scale(2.4); opacity: 0; }
 }
 .whale-drips { position: absolute; left: 58px; bottom: 33px; width: 62px; }
-.whale-drips i { position: absolute; top: 0; width: 1.6px; height: 3px; border-radius: 1px; background: rgba(226, 240, 250, .8); opacity: 0; animation: drip .8s ease-in forwards; }
+.whale-drips i { position: absolute; top: 0; width: 1.6px; height: 3px; border-radius: 1px; background: var(--ill-foam); opacity: 0; animation: drip .8s ease-in forwards; }
 @keyframes drip { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: .9; } 100% { transform: translateY(32px); opacity: 0; } }
 .whale-ripples { position: absolute; left: 0; bottom: -10px; width: 160px; height: 20px; overflow: visible; }
-.whale-ripples .rp { fill: none; stroke: rgba(165, 243, 252, .55); stroke-width: .8; transform-box: fill-box; transform-origin: center; opacity: 0; animation: ripple 3s ease-out forwards; }
+.whale-ripples .rp { fill: none; stroke: var(--ill-foam); stroke-width: .8; transform-box: fill-box; transform-origin: center; opacity: 0; animation: ripple 3s ease-out forwards; }
 .rp1 { animation-delay: .45s !important; } .rp2 { animation-delay: 1.3s !important; }
 .rp3 { animation-delay: 6.5s !important; } .rp4 { animation-delay: 7.1s !important; }
 @keyframes ripple { 0% { transform: scale(.4); opacity: 0; } 12% { opacity: .7; } 100% { transform: scale(1.9); opacity: 0; } }
@@ -114,14 +115,14 @@
 .dol-arm { position: absolute; left: 0; top: 0; transform: rotate(-68deg); animation: dol-arc 1.3s cubic-bezier(.42, .08, .58, .92) var(--d) forwards; }
 .dol { position: absolute; width: 34px; height: 14px; left: -17px; top: calc(-1 * var(--r) - 7px); }
 @keyframes dol-arc { from { transform: rotate(-68deg); } to { transform: rotate(68deg); } }
-.dol-splash { position: absolute; top: -40px; width: 11px; height: 6px; border-top: 1.4px solid rgba(226, 240, 250, .75); border-radius: 50% 50% 0 0; transform: translate(-50%, -100%) scale(.2); opacity: 0; animation: splash .65s ease-out forwards; }
+.dol-splash { position: absolute; top: -40px; width: 11px; height: 6px; border-top: 1.4px solid var(--ill-foam); border-radius: 50% 50% 0 0; transform: translate(-50%, -100%) scale(.2); opacity: 0; animation: splash .65s ease-out forwards; }
 .dol-splash.out { left: -44px; animation-delay: calc(var(--d) + .2s); }
 .dol-splash.in { left: 44px; animation-delay: calc(var(--d) + 1.02s); }
 @keyframes splash { 0% { transform: translate(-50%, -100%) scale(.2); opacity: 0; } 25% { opacity: .9; } 100% { transform: translate(-50%, -180%) scale(1.3); opacity: 0; } }
 
 .ev-star { transform: scaleX(var(--dir, 1)) rotate(var(--a)); z-index: 0; }
 .ev-star i { position: absolute; left: 0; top: 0; width: 120px; height: 1.2px; border-radius: 1px; transform-origin: 100% 50%;
-  background: linear-gradient(90deg, rgba(224, 247, 255, 0), rgba(224, 247, 255, .95)); opacity: 0; animation: shoot 1.1s cubic-bezier(.2, .6, .4, 1) forwards; }
+  background: linear-gradient(90deg, rgba(230, 236, 236, 0), rgba(230, 236, 236, .85)); opacity: 0; animation: shoot 1.1s cubic-bezier(.2, .6, .4, 1) forwards; }
 @keyframes shoot { 0% { transform: translateX(0) scaleX(.25); opacity: 0; } 18% { opacity: 1; } 100% { transform: translateX(280px) scaleX(1); opacity: 0; } }
 
 .ev-gulls { left: 0; right: 0; height: 40px; z-index: 0; }
@@ -135,21 +136,21 @@
 /* signal-flag dress line across the top of the login card */
 .auth-card { padding-top: 48px; }
 .bunting { position: absolute; left: 22px; right: 22px; top: -1px; height: 36px; --bunting-h: 18px; outline: none; cursor: help; z-index: 2; }
-.bunting::before, .bunting::after { content: ''; position: absolute; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: #0B2236; border: 1px solid rgba(203, 213, 225, .55); }
+.bunting::before, .bunting::after { content: ''; position: absolute; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--surface); border: 1px solid var(--text-4); }
 .bunting::before { left: -3px; } .bunting::after { right: -3px; }
 .bunting-line { position: absolute; left: 0; top: 0; width: 100%; height: var(--bunting-h); overflow: visible; }
 .bunting-flag { position: absolute; transform: translateX(-50%) rotate(var(--tilt, 0deg)); transform-origin: 50% 0; }
 .bunting-flag svg { display: block; transform-origin: 50% 0; animation: flutter 3.6s ease-in-out infinite alternate; animation-delay: var(--d, 0s);
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); opacity: .92; }
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .18)); opacity: .95; }
 @keyframes flutter { from { transform: rotate(-4deg) skewY(1.5deg); } to { transform: rotate(4deg) skewY(-1.5deg); } }
-.bunting-letter { position: absolute; left: 50%; top: 16px; transform: translate(-50%, -3px); font: 600 9.5px/1 var(--mono); font-style: normal; color: var(--cyan-hi); opacity: 0; transition: opacity .3s var(--ease), transform .3s var(--ease); }
+.bunting-letter { position: absolute; left: 50%; top: 16px; transform: translate(-50%, -3px); font: 600 9.5px/1 var(--mono); font-style: normal; color: var(--text-2); opacity: 0; transition: opacity .3s var(--ease), transform .3s var(--ease); }
 .bunting-tip {
   position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translate(-50%, 4px); opacity: 0; pointer-events: none; white-space: nowrap;
   padding: 5px 11px; border-radius: 8px; font-size: 11.5px; color: var(--text-2);
-  background: rgba(6, 22, 38, .95); border: 1px solid rgba(34, 211, 238, .3); box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .8);
+  background: var(--surface); border: 1px solid var(--line-2); box-shadow: var(--shadow-2);
   transition: opacity .25s var(--ease), transform .25s var(--ease);
 }
-.bunting-tip b { color: var(--cyan-hi); font-family: var(--mono); letter-spacing: .12em; font-weight: 600; }
+.bunting-tip b { color: var(--accent-text); font-family: var(--mono); letter-spacing: .12em; font-weight: 600; }
 .bunting:hover .bunting-letter, .bunting:focus-visible .bunting-letter { opacity: .95; transform: translate(-50%, 0); }
 .bunting:hover .bunting-tip, .bunting:focus-visible .bunting-tip { opacity: 1; transform: translate(-50%, 0); }
 .bunting:hover .bunting-flag svg { opacity: 1; }
@@ -165,6 +166,7 @@
 /* ---------------------------------------------------------------- fleet maps: wakes & trails */
 .ship-marker-inner .ship-wake { position: absolute; left: 50%; pointer-events: none; overflow: visible; filter: none;
   -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent 100%); mask-image: linear-gradient(180deg, #000 10%, transparent 100%); }
+.ship-wake path { stroke: var(--map-wake); }
 .ship-wake-arms { animation: wake-flow 1.4s linear infinite; }
 @keyframes wake-flow { to { stroke-dashoffset: -5.5; } }
 .ship-marker-inner > svg:last-child { z-index: 1; }
@@ -174,43 +176,43 @@
 .voyage { padding: 12px 20px 6px; margin-bottom: 20px; overflow: hidden; }
 .voyage-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 22px; }
 .voyage-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; font-size: 13px; color: var(--text-2); min-width: 0; animation: voy-in .55s var(--ease) both; }
-.voyage-label b { color: var(--text); font-weight: 600; font-family: var(--display); letter-spacing: -0.01em; }
-.voyage-label .mono { font-size: 12px; color: var(--cyan-hi); }
+.voyage-label b { color: var(--text); font-weight: 600; }
+.voyage-label .mono { font-size: 12px; color: var(--text-2); }
 .voyage-sep { color: var(--text-4); }
 .voyage-pct { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 500; }
-.voyage-sub { flex-basis: 100%; font-size: 11.5px; color: var(--text-4); margin-top: 2px; }
+.voyage-sub { flex-basis: 100%; font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
 @keyframes voy-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 .voyage-dots { display: flex; gap: 5px; flex-shrink: 0; }
-.voyage-dots button { width: 6px; height: 6px; padding: 0; border-radius: 50%; border: none; cursor: pointer; background: rgba(125, 211, 252, .2); transition: background .3s var(--ease), transform .3s var(--ease); }
-.voyage-dots button:hover { background: rgba(125, 211, 252, .5); }
-.voyage-dots button.on { background: var(--cyan); box-shadow: 0 0 8px rgba(34, 211, 238, .8); transform: scale(1.25); }
+.voyage-dots button { width: 6px; height: 6px; padding: 0; border-radius: 50%; border: none; cursor: pointer; background: var(--line-2); transition: background .3s var(--ease), transform .3s var(--ease); }
+.voyage-dots button:hover { background: var(--text-4); }
+.voyage-dots button.on { background: var(--accent); transform: scale(1.25); }
 .voyage-track { position: relative; height: 58px; margin: 2px 26px 0; }
 .voyage-sea { position: absolute; left: 0; top: 0; width: 100%; height: 40px; overflow: visible; }
-.voy-todo { fill: none; stroke: rgba(125, 211, 252, .28); stroke-width: 1.3; stroke-dasharray: 2 5; stroke-linecap: round; }
-.voy-done { fill: none; stroke: #2DD4BF; stroke-width: 1.7; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(45, 212, 191, .6)); }
+.voy-todo { fill: none; stroke: var(--line-2); stroke-width: 1.3; stroke-dasharray: 2 5; stroke-linecap: round; }
+.voy-done { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; }
 .voy-port { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; }
 .voy-port.start { left: 0; } .voy-port.end { left: 100%; }
-.voy-port i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--aqua); background: var(--abyss); box-shadow: 0 0 8px rgba(45, 212, 191, .6); margin-top: 0; }
-.voy-port.end i { border-color: var(--cyan-hi); }
-.voy-port em { position: absolute; top: 15px; font: 500 10.5px/1 var(--mono); font-style: normal; color: var(--text-3); letter-spacing: .04em; white-space: nowrap; }
+.voy-port i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--surface); margin-top: 0; }
+.voy-port.end i { border-color: var(--text-3); }
+.voy-port em { position: absolute; top: 15px; font: 500 10.5px/1 var(--mono); font-style: normal; color: var(--text-3); white-space: nowrap; }
 .voy-ship { position: absolute; width: 40px; height: 19px; transform-origin: 62% 86%; pointer-events: none; }
 .voy-bob { position: absolute; inset: 0; animation: voy-bob 3.2s ease-in-out infinite alternate; transform-origin: 50% 86%; }
-.voy-bob svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 6px rgba(34, 211, 238, .45)); }
+.voy-bob svg { display: block; width: 100%; height: 100%; }
 @keyframes voy-bob {
   0% { transform: translateY(-1px) rotate(-1.6deg); }
   50% { transform: translateY(.8px) rotate(1deg); }
   100% { transform: translateY(-.4px) rotate(2deg); }
 }
 .voy-wake { position: absolute; right: 88%; top: 74%; width: 26px; height: 2px; border-radius: 2px;
-  background: linear-gradient(90deg, transparent, rgba(224, 251, 255, .7)); animation: voy-wake 1.6s ease-in-out infinite alternate; }
+  background: linear-gradient(90deg, transparent, var(--mini-foam)); animation: voy-wake 1.6s ease-in-out infinite alternate; }
 @keyframes voy-wake { from { opacity: .45; transform: scaleX(.7); transform-origin: right; } to { opacity: .9; transform: scaleX(1); transform-origin: right; } }
 
 /* ---------------------------------------------------------------- sidebar coaster */
 .sb-ship { position: absolute; left: 0; top: 7px; width: 30px; height: 14.3px; animation: sb-sail 76s ease-in-out infinite; }
 .sb-ship-turn { position: absolute; inset: 0; animation: sb-turn 76s ease-in-out infinite; }
 .sb-ship-bob { position: absolute; inset: 0; animation: sb-bob 3.4s ease-in-out infinite alternate; transform-origin: 50% 80%; }
-.sb-ship-bob svg { display: block; filter: drop-shadow(0 0 4px rgba(34, 211, 238, .4)); }
-.sb-wake { position: absolute; right: 92%; top: 72%; width: 18px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(224, 251, 255, .55)); animation: sb-wake 76s linear infinite; }
+.sb-ship-bob svg { display: block; }
+.sb-wake { position: absolute; right: 92%; top: 72%; width: 18px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--mini-foam)); animation: sb-wake 76s linear infinite; }
 @keyframes sb-sail {
   0% { transform: translateX(14px); }
   46% { transform: translateX(206px); }
@@ -231,13 +233,13 @@
 @keyframes sb-red { 0% { opacity: 0; } 48% { opacity: 1; } 98% { opacity: 0; } }
 
 /* ---------------------------------------------------------------- loader & empty states */
-.ship-loader { position: relative; display: inline-block; color: rgba(34, 211, 238, .55); overflow: hidden;
+.ship-loader { position: relative; display: inline-block; color: var(--line-2); overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
 .sl-sea { position: absolute; left: 0; bottom: 3px; width: 200%; height: 40%; animation: wave-scroll 3.2s linear infinite; }
 .sl-run { position: absolute; left: 0; bottom: 30%; width: 34%; animation: sl-run 3.6s cubic-bezier(.45, .1, .55, .9) infinite; }
 .sl-bob { display: block; position: relative; animation: sl-bob 1.1s ease-in-out infinite alternate; transform-origin: 50% 85%; }
-.sl-ship { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 5px rgba(34, 211, 238, .5)); }
-.sl-foam { position: absolute; right: 90%; bottom: 14%; width: 60%; height: 1.5px; background: linear-gradient(90deg, transparent, rgba(224, 251, 255, .7)); }
+.sl-ship { display: block; width: 100%; height: auto; }
+.sl-foam { position: absolute; right: 90%; bottom: 14%; width: 60%; height: 1.5px; background: linear-gradient(90deg, transparent, var(--mini-foam)); }
 @keyframes sl-run { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 @keyframes sl-bob { from { transform: translateY(-1px) rotate(-3deg); } to { transform: translateY(1px) rotate(2.5deg); } }
 
@@ -249,12 +251,13 @@
 
 /* ---------------------------------------------------------------- blockchain verification stamp */
 .stamp { position: absolute; right: 16px; bottom: 14px; width: 196px; z-index: 3; pointer-events: none;
-  transform: rotate(var(--rot)); mix-blend-mode: screen; opacity: .9;
+  transform: rotate(var(--rot)); mix-blend-mode: multiply; opacity: .9;
   animation: stamp-thump .62s cubic-bezier(.2, .9, .3, 1.15) both; }
 .stamp svg { display: block; width: 100%; height: auto; overflow: visible; }
-.stamp-ok { --rot: -9deg; color: #3EE0A0; }
-.stamp-bad { --rot: 7deg; color: #FF5A6E; }
-.stamp text { font-family: var(--display); letter-spacing: .14em; }
+.stamp-ok { --rot: -9deg; color: var(--success); }
+:root[data-theme="dark"] .stamp { mix-blend-mode: screen; }
+.stamp-bad { --rot: 7deg; color: var(--danger); }
+.stamp text { font-family: var(--font); letter-spacing: .14em; }
 .stamp .st-big { font-size: 30px; font-weight: 700; letter-spacing: .12em; }
 .stamp .st-mid { font-size: 14px; font-weight: 600; letter-spacing: .32em; }
 .stamp .st-small { font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .16em; }
@@ -271,15 +274,15 @@
 /* ---------------------------------------------------------------- inventory: executed plan */
 .tbox-wrap { background: none; border: none; }
 .tbox { display: block; width: 12px; height: 7px; border-radius: 1.5px; background: var(--bc, #F59E0B);
-  background-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, .28) 0 1px, transparent 1px 3px);
-  box-shadow: 0 0 0 1px rgba(2, 7, 14, .6), 0 0 8px var(--bc, #F59E0B); }
+  background-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, .22) 0 1px, transparent 1px 3px);
+  box-shadow: 0 0 0 1px var(--marker-stroke); }
 .teu-pop-wrap { background: none; border: none; }
 .teu-pop { position: absolute; left: 0; top: 0; transform: translate(-50%, -140%); white-space: nowrap; font: 600 11px/1 var(--mono);
-  color: #A7F3D0; text-shadow: 0 0 8px rgba(45, 212, 191, .9), 0 1px 2px #000; animation: teu-pop 1.8s var(--ease) both; }
+  color: var(--text); background: var(--surface); border: 1px solid var(--line-2); padding: 3px 6px; border-radius: 5px; box-shadow: var(--shadow-2); animation: teu-pop 1.8s var(--ease) both; }
 @keyframes teu-pop { 0% { opacity: 0; transform: translate(-50%, -60%); } 20% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -260%); } }
-.countup { font-variant-numeric: tabular-nums; transition: color .6s var(--ease), text-shadow .6s var(--ease); }
-.countup.cu-up { color: var(--emerald); text-shadow: 0 0 10px rgba(52, 211, 153, .6); }
-.countup.cu-down { color: var(--amber); text-shadow: 0 0 10px rgba(251, 191, 36, .5); }
+.countup { font-variant-numeric: tabular-nums; transition: color .6s var(--ease); }
+.countup.cu-up { color: var(--success); }
+.countup.cu-down { color: var(--warn); }
 
 /* ---------------------------------------------------------------- reduced motion: a still, composed scene */
 @media (prefers-reduced-motion: reduce) {
@@ -295,3 +298,22 @@
   .stamp::after { display: none; }
   .scene-sea .wave-layer, .lane, .scene-stars, .scene-lighthouse { translate: none !important; }
 }
+/* ---------------------------------------------------------------- illustration paint (themed) */
+.ill-sil { fill: var(--ill-sil); }
+.ill-sil-2 { fill: var(--ill-sil-2); }
+.ill-rim { stroke: var(--ill-rim); }
+.ill-gull { stroke: var(--ill-gull); }
+.refl-g { opacity: var(--light-opacity); }
+.ill-mast { stroke: var(--ill-mast); }
+.ill-box { fill: var(--ill-box); }
+.ill-box-2 { fill: var(--ill-box-2); }
+.ill-box-acc { fill: var(--accent); }
+:root[data-theme="dark"] .ill-box-acc { fill: color-mix(in srgb, var(--accent) 62%, #05090A); }
+.ill-stripe { stroke: var(--accent); opacity: .8; }
+:root[data-theme="dark"] .ill-stripe { opacity: .4; }
+.ill-foam { stroke: var(--ill-foam); }
+.ill-smoke { fill: var(--ill-smoke); }
+.mh { fill: var(--mini-hull); }
+.ms { fill: var(--mini-house); }
+.mb { fill: var(--accent); }
+.mb-2 { fill: var(--mini-house); }

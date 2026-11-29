@@ -43,15 +43,15 @@ function MessageBottle() {
         {[['eb-above', 1], ['eb-below', 0.32]].map(([clip, o]) => (
           <g key={clip} clipPath={`url(#${clip})`} opacity={o} transform="rotate(-13 32 22)">
             <path d="M15 15.5 H38 Q42 15.5 43.5 18.5 H50.5 V25.5 H43.5 Q42 28.5 38 28.5 H15 Q8.5 28.5 8.5 22 Q8.5 15.5 15 15.5 Z"
-              fill="rgba(34,211,238,.08)" stroke="#67E8F9" strokeWidth="1.2" strokeLinejoin="round" />
+              style={{ fill: 'var(--accent-soft)', stroke: 'var(--accent)' }} strokeWidth="1.2" strokeLinejoin="round" />
             <rect x="50.5" y="19" width="5" height="6" rx="1.2" fill="#B08968" stroke="rgba(0,0,0,.25)" strokeWidth=".6" />
             <path d="M15.5 19 H33 Q35 22 33 25 H15.5 Q13.5 22 15.5 19 Z" fill="#F4F1E8" opacity=".82" />
             <path d="M24 19 V25" stroke="#D8343B" strokeWidth="1.2" opacity=".8" />
-            <path d="M12 18.5 Q14 17 17 17" stroke="rgba(255,255,255,.55)" strokeWidth=".9" fill="none" strokeLinecap="round" />
+            <path d="M12 18.5 Q14 17 17 17" style={{ stroke: 'var(--surface)' }} strokeWidth=".9" fill="none" strokeLinecap="round" />
           </g>
         ))}
       </g>
-      <path className="eb-sea" d="M0 27 q4 -2.2 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0" fill="none" stroke="rgba(34,211,238,.5)" strokeWidth="1.2" strokeLinecap="round" />
+      <path className="eb-sea" d="M0 27 q4 -2.2 8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0 t8 0" fill="none" style={{ stroke: 'var(--text-4)' }} strokeWidth="1.2" strokeLinecap="round" />
     </svg>
   )
 }

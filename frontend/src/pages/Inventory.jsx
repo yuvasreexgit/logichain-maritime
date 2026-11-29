@@ -6,7 +6,7 @@ import { useAuth } from '../auth'
 import { useFetch, fmt, fmtUsd, fmtDate } from '../utils'
 import { Card, Kpi, ErrorBanner, Loading, Empty, CountUp } from '../components/ui'
 import InventoryMap, { INV_STATUS_COLORS } from '../components/InventoryMap'
-import { GRID, AXIS, TOOLTIP, LEGEND, REF_LINE, SERIES } from '../chartTheme'
+import { useChartTheme } from '../chartTheme'
 
 const TYPES = ['20DC', '40HC', '40RF']
 const TYPE_LABELS = { '': 'All types', '20DC': "20' Dry", '40HC': "40' HC", '40RF': "40' Reefer" }
@@ -29,6 +29,7 @@ function StatBox({ k, v, sub }) {
 
 function PortDetail({ code, equipmentType }) {
   const det = useFetch(code ? `/inventory/${code}` : null, { skip: !code })
+  const { GRID, AXIS, TOOLTIP, LEGEND, REF_LINE, SERIES } = useChartTheme()
   const [type, setType] = useState(equipmentType || '40HC')
   useEffect(() => { if (equipmentType) setType(equipmentType) }, [equipmentType])
 
@@ -63,20 +64,14 @@ function PortDetail({ code, equipmentType }) {
           </div>
           <ResponsiveContainer width="100%" height={280}>
             <ComposedChart data={series} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="inv-proj" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor={SERIES.cyan} stopOpacity={0.32} />
-                  <stop offset="1" stopColor={SERIES.cyan} stopOpacity={0} />
-                </linearGradient>
-              </defs>
               <CartesianGrid {...GRID} />
               <XAxis dataKey="week" {...AXIS} tickFormatter={(w) => fmtDate(w, false).replace(/,? \d{4}$/, '')} minTickGap={24} />
               <YAxis {...AXIS} axisLine={false} tickFormatter={(v) => fmt(v)} />
               <Tooltip {...TOOLTIP} labelFormatter={(w) => `Week of ${fmtDate(w, false)}`} formatter={(v, n) => [`${fmt(v)} TEU`, n]} />
               <Legend {...LEGEND} />
               <ReferenceLine y={0} stroke={REF_LINE} />
-              <Area dataKey="projected" name="Projected stock (no action)" stroke={SERIES.cyan} strokeWidth={2} fill="url(#inv-proj)" dot={{ r: 2, fill: SERIES.cyan, strokeWidth: 0 }} isAnimationActive={false} />
-              <Line dataKey="target_level" name="Target level" stroke={SERIES.blue} strokeWidth={1.5} strokeDasharray="2 4" dot={false} isAnimationActive={false} />
+              <Area dataKey="projected" name="Projected stock (no action)" stroke={SERIES.accent} strokeWidth={2} fill={SERIES.accent} fillOpacity={0.08} dot={{ r: 2, fill: SERIES.accent, strokeWidth: 0 }} isAnimationActive={false} />
+              <Line dataKey="target_level" name="Target level" stroke={SERIES.muted} strokeWidth={1.5} strokeDasharray="2 4" dot={false} isAnimationActive={false} />
               <Line dataKey="reorder_point" name="Reorder point" stroke={SERIES.amber} strokeWidth={1.5} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
               <Line dataKey="safety_stock" name="Safety stock" stroke={SERIES.coral} strokeWidth={1.5} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
             </ComposedChart>
@@ -175,8 +170,8 @@ export default function Inventory() {
           actions={
             <div className="legend">
               {Object.entries(INV_STATUS_COLORS).map(([st, c]) => <span key={st}><i style={{ background: c }} />{STATUS_TEXT[st]}</span>)}
-              {plan && <span><i style={{ background: '#22D3EE', borderRadius: 2 }} />Empty move</span>}
-              {plan && <span><i style={{ border: '1.5px dashed #A78BFA', background: 'transparent', boxShadow: 'none' }} />Lease</span>}
+              {plan && <span><i style={{ background: 'var(--accent)', borderRadius: 2 }} />Empty move</span>}
+              {plan && <span><i style={{ border: '1.5px dashed var(--violet)', background: 'transparent' }} />Lease</span>}
             </div>
           }
         >
@@ -203,7 +198,7 @@ export default function Inventory() {
                       <td><b>{p.name}</b> <span className="faint small">{p.port_code}</span><div className="faint small">{p.role}</div></td>
                       <td className="num"><b><CountUp value={p.on_hand} animate={counting} /></b></td>
                       <td className="num">{fmt(p.safety_stock)}</td>
-                      <td className="num" style={{ color: p.net_weekly < 0 ? 'var(--coral)' : 'var(--emerald)' }}>{p.net_weekly >= 0 ? '+' : ''}{fmt(p.net_weekly)}</td>
+                      <td className="num" style={{ color: p.net_weekly < 0 ? 'var(--danger)' : 'var(--success)' }}>{p.net_weekly >= 0 ? '+' : ''}{fmt(p.net_weekly)}</td>
                       <td className="num">{p.days_of_cover != null ? fmt(p.days_of_cover, 1) : '—'}</td>
                       <td><InvStatus status={p.status} /></td>
                     </tr>

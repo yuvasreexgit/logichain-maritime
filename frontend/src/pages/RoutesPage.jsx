@@ -5,14 +5,12 @@ import api from '../api'
 import { useFetch, fmt, fmtUsd } from '../utils'
 import { Card, ErrorBanner, Empty, PortSelect } from '../components/ui'
 import WorldMap from '../components/WorldMap'
-import { GRID, AXIS, TOOLTIP, LEGEND, SERIES } from '../chartTheme'
+import { useChartTheme } from '../chartTheme'
 
-const ROUTE_COLORS = ['#22D3EE', '#A78BFA', '#38BDF8', '#FBBF24', '#FB7185']
 const AVOIDS = [
   { key: 'suez', label: 'Suez Canal' }, { key: 'panama', label: 'Panama Canal' },
   { key: 'red_sea', label: 'Red Sea (security)' }, { key: 'malacca', label: 'Strait of Malacca' },
 ]
-const LEG_COLORS = ['#22D3EE', '#38BDF8', '#A78BFA', '#FBBF24', '#FB7185', '#34D399', '#2DD4BF']
 
 function VoyageTab({ ports }) {
   const [f, setF] = useState({ origin: 'CNSHA', destination: 'NLRTM', vessel_type: 'container', teu_capacity: 14000, speed_kn: 16, objective: 'balanced', avoid: [] })
@@ -22,6 +20,7 @@ function VoyageTab({ ports }) {
   const [err, setErr] = useState(null)
   const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
   const toggle = (k) => setF({ ...f, avoid: f.avoid.includes(k) ? f.avoid.filter((x) => x !== k) : [...f.avoid, k] })
+  const { GRID, AXIS, TOOLTIP, LEGEND, SERIES, CATEGORICAL: ROUTE_COLORS } = useChartTheme()
 
   async function run(e) {
     e?.preventDefault()
@@ -150,7 +149,7 @@ function VoyageTab({ ports }) {
                     <Legend {...LEGEND} />
                     <Line yAxisId="l" type="monotone" dataKey="co2_t" name="CO₂ (t)" stroke={SERIES.emerald} strokeWidth={2} dot={false} />
                     <Line yAxisId="l" type="monotone" dataKey="cost_k" name="Cost ($k)" stroke={SERIES.violet} strokeWidth={2} dot={false} />
-                    <Line yAxisId="r" type="monotone" dataKey="duration_days" name="Days" stroke={SERIES.cyan} strokeWidth={2} dot={false} />
+                    <Line yAxisId="r" type="monotone" dataKey="duration_days" name="Days" stroke={SERIES.accent} strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
                 <div className="small muted">Fuel burn scales roughly with speed³ — slowing down a few knots cuts CO₂ sharply at the cost of transit time.</div>
@@ -172,6 +171,7 @@ function MultiStopTab({ ports }) {
   const [err, setErr] = useState(null)
 
   const toggle = (code) => setPicked(picked.includes(code) ? picked.filter((c) => c !== code) : [...picked, code])
+  const { CATEGORICAL: LEG_COLORS } = useChartTheme()
 
   async function run() {
     setBusy(true); setErr(null)
@@ -232,7 +232,7 @@ function MultiStopTab({ ports }) {
             <div className="grid grid-3 mt" style={{ gap: 10 }}>
               <div className="stat-box"><div className="k">Optimised distance</div><div className="v">{fmt(res.total_distance_nm)} nm</div></div>
               <div className="stat-box"><div className="k">Naive order distance</div><div className="v">{fmt(res.naive_distance_nm)} nm</div></div>
-              <div className="stat-box"><div className="k">Saving</div><div className="v" style={{ color: '#34D399' }}>{fmt(res.saving_pct, 1)}%</div></div>
+              <div className="stat-box"><div className="k">Saving</div><div className="v" style={{ color: 'var(--success)' }}>{fmt(res.saving_pct, 1)}%</div></div>
             </div>
           </Card>
         )}

@@ -1,5 +1,5 @@
 /**
- * The living night-ocean behind the login page.
+ * The living sea behind the login page — golden hour in the light theme, a calm night in the dark one.
  *
  *  - Three shipping lanes at different distances (far / mid / near) with parallax speeds, ships
  *    crossing in both directions and never popping in or out (each enters and leaves off-screen).
@@ -51,7 +51,7 @@ function SceneVessel({ Ship, side = 'right', wakeLen = 1.4, flow = 1.6, line = 1
   const dash = `${(m.h * 0.12).toFixed(1)} ${(m.h * 0.09).toFixed(1)}`
   const dl = (m.h * 0.21).toFixed(1)
   const sidelight = side === 'left' ? 'red' : 'green'
-  const sideColor = sidelight === 'red' ? '#FB7185' : '#34D399'
+  const sideColor = sidelight === 'red' ? '#E07A6A' : '#5FB98B'
   const lights = m.lights.map(([x, y, c]) => [ox + x, y, c === 'side' ? sideColor : c])
 
   return (
@@ -62,9 +62,9 @@ function SceneVessel({ Ship, side = 'right', wakeLen = 1.4, flow = 1.6, line = 1
         style={{ '--flow': `${flow}s`, '--dl': dl }}>
         <defs>
           <linearGradient id={grad} gradientUnits="userSpaceOnUse" x1={sx} y1="0" x2={Math.max(0, sx - len)} y2="0">
-            <stop offset="0" stopColor="#E0FBFF" stopOpacity=".62" />
-            <stop offset=".35" stopColor="#A5F3FC" stopOpacity=".26" />
-            <stop offset="1" stopColor="#A5F3FC" stopOpacity="0" />
+            <stop offset="0" style={{ stopColor: 'var(--ill-foam-c)', stopOpacity: 0.7 }} />
+            <stop offset=".35" style={{ stopColor: 'var(--ill-foam-c)', stopOpacity: 0.3 }} />
+            <stop offset="1" style={{ stopColor: 'var(--ill-foam-c)', stopOpacity: 0 }} />
           </linearGradient>
         </defs>
         {!still && (
@@ -79,19 +79,19 @@ function SceneVessel({ Ship, side = 'right', wakeLen = 1.4, flow = 1.6, line = 1
           </g>
         )}
         {!still && (
-          <g className="bow-wave" fill="none" stroke="#E0FBFF" strokeLinecap="round">
+          <g className="bow-wave" fill="none" style={{ stroke: 'var(--ill-foam-c)' }} strokeLinecap="round">
             <path d={`M${bx - L * 0.035} ${wl - 0.2} Q${bx - L * 0.004} ${wl - m.h * 0.035} ${bx + m.h * 0.02} ${wl + 0.4}`} strokeWidth={sw * 1.2} opacity=".55" />
             <path d={`M${bx - L * 0.01} ${wl + 0.8} Q${bx - L * 0.07} ${wl + m.h * 0.07} ${bx - L * 0.16} ${wl + m.h * 0.1}`} strokeWidth={sw * 0.8} opacity=".28" />
           </g>
         )}
         {still && (
-          <g fill="none" stroke="#A5F3FC" className="lap">
+          <g fill="none" style={{ stroke: 'var(--ill-foam-c)' }} className="lap">
             <ellipse cx={ox + m.w / 2} cy={wl + 1} rx={m.w * 0.62} ry={m.h * 0.07} strokeWidth={sw * 0.8} />
             <ellipse cx={ox + m.w / 2} cy={wl + 1} rx={m.w * 0.62} ry={m.h * 0.07} strokeWidth={sw * 0.8} className="lap2" />
           </g>
         )}
         {/* reflections: each light becomes a broken vertical shimmer column on the swell */}
-        {lights.map(([x, y, c], i) => {
+        <g className="refl-g">{lights.map(([x, y, c], i) => {
           const h = (wl - y) * 0.85 + m.h * 0.08
           return [0, 1, 2, 3].map((k) => {
             const t = k / 3
@@ -101,7 +101,7 @@ function SceneVessel({ Ship, side = 'right', wakeLen = 1.4, flow = 1.6, line = 1
                 fill={c} opacity={(0.55 - t * 0.42).toFixed(2)} style={{ animationDelay: `${(-(i * 0.7 + k * 0.37)).toFixed(2)}s` }} />
             )
           })
-        })}
+        })}</g>
       </svg>
 
       {/* the ship herself: heave + pitch about the waterline amidships */}
@@ -111,8 +111,8 @@ function SceneVessel({ Ship, side = 'right', wakeLen = 1.4, flow = 1.6, line = 1
             <defs>
               <clipPath id={clip}><rect x="0" y="-40" width={W} height={wl + 40.6} /></clipPath>
               <radialGradient id={puff}>
-                <stop offset="0" stopColor="#B8C9D6" stopOpacity=".5" />
-                <stop offset="1" stopColor="#B8C9D6" stopOpacity="0" />
+                <stop offset="0" style={{ stopColor: 'var(--ill-smoke-c)', stopOpacity: 0.45 }} />
+                <stop offset="1" style={{ stopColor: 'var(--ill-smoke-c)', stopOpacity: 0 }} />
               </radialGradient>
             </defs>
             {smoke && m.funnel && (
@@ -152,13 +152,13 @@ function Whale({ x, y, s }) {
         <div className="whale-clip">
           <svg className="whale-back" viewBox="0 0 110 30" aria-hidden="true">
             <path d="M0 30 C4 24 9 19 15 15.4 L18.2 8.6 Q19.6 7 21.2 8.8 L24 13 C40 8.2 70 7.2 92 13.6 C100 16.6 106 23 110 30 Z"
-              fill="#040F19" stroke="rgba(165,243,252,.38)" strokeWidth=".8" />
-            <path d="M30 13.6 C50 10.4 70 10.2 88 14" fill="none" stroke="rgba(165,243,252,.14)" strokeWidth=".6" />
+              className="ill-sil ill-rim" strokeWidth=".8" />
+            <path d="M30 13.6 C50 10.4 70 10.2 88 14" fill="none" className="ill-rim" strokeWidth=".6" />
           </svg>
           <svg className="whale-fluke" viewBox="0 0 80 50" aria-hidden="true">
             <path d="M40 50 C38.6 40 37.6 31 36.4 25 C29 23.4 15 19.2 3.4 8.4 C8 9 12.6 8.2 17.6 8.8 C24.6 9.6 30.4 12.2 34.4 15.6 C37 17.2 38.8 18.6 40 20.4 C41.2 18.6 43 17.2 45.6 15.6 C49.6 12.2 55.4 9.6 62.4 8.8 C67.4 8.2 72 9 76.6 8.4 C65 19.2 51 23.4 43.6 25 C42.4 31 41.4 40 40 50 Z"
-              fill="#040F19" stroke="rgba(165,243,252,.42)" strokeWidth=".8" strokeLinejoin="round" />
-            <path d="M8 10.4 L11 12 M16 10.2 L18.4 12.4 M64 10.2 L61.6 12.4 M72 10.4 L69 12" stroke="rgba(226,238,247,.35)" strokeWidth=".7" />
+              className="ill-sil ill-rim" strokeWidth=".8" strokeLinejoin="round" />
+            <path d="M8 10.4 L11 12 M16 10.2 L18.4 12.4 M64 10.2 L61.6 12.4 M72 10.4 L69 12" className="ill-rim" strokeWidth=".7" />
           </svg>
         </div>
         <div className="whale-drips">
@@ -181,7 +181,7 @@ function Dolphins({ x, y, s }) {
               <span className="dol-arm">
                 <svg className="dol" viewBox="0 0 40 16" aria-hidden="true">
                   <path d="M1.5 9.6 C7 6 16 4 26 5.2 L28.6 1.4 Q29.6 .6 29.8 2 L30.2 5.8 C34 6.6 37 7.4 39.4 8.4 C36.6 9.2 33.6 9.4 30.6 9.6 C24.4 11.4 14.2 12 6.6 11 L1 14.4 Z"
-                    fill="#071A2A" stroke="rgba(165,243,252,.5)" strokeWidth=".7" strokeLinejoin="round" />
+                    className="ill-sil-2 ill-rim" strokeWidth=".7" strokeLinejoin="round" />
                 </svg>
               </span>
               <i className="dol-splash out" />
@@ -205,7 +205,7 @@ function Gulls({ y, dir }) {
       <div className="gull-drift">
         {birds.map(([bx, by], i) => (
           <svg key={i} className="gull" viewBox="0 0 14 6" style={{ left: bx, top: by, animationDelay: `${(-i * 0.23).toFixed(2)}s`, animationDuration: `${(0.62 + (i % 3) * 0.08).toFixed(2)}s` }} aria-hidden="true">
-            <path d="M0.5 4.2 Q3.4 0.6 7 4 Q10.6 0.6 13.5 4.2" fill="none" stroke="rgba(214,232,244,.62)" strokeWidth="1" strokeLinecap="round" />
+            <path d="M0.5 4.2 Q3.4 0.6 7 4 Q10.6 0.6 13.5 4.2" fill="none" className="ill-gull" strokeWidth="1" strokeLinecap="round" />
           </svg>
         ))}
       </div>
@@ -280,15 +280,15 @@ export default function SeaScene() {
   return (
     <div className="scene" ref={ref} aria-hidden="true">
       <Stars className="scene-stars" />
-      <div className="scene-haze" />
+      <div className="scene-sun" />
       <Lighthouse className="scene-lighthouse" />
       <div className="scene-horizon" />
       <div className="scene-sea">
-        <WaveLayer stroke="rgba(125,211,252,.22)" strokeWidth={1} height={26} amp={4} wl={720} speed={140} className="w1" />
-        <WaveLayer stroke="rgba(103,232,249,.22)" strokeWidth={1} height={34} amp={6} wl={480} speed={110} reverse className="w2" />
-        <WaveLayer stroke="rgba(45,212,191,.24)" strokeWidth={1.1} height={46} amp={9} wl={360} speed={85} className="w3" />
-        <WaveLayer stroke="rgba(34,211,238,.26)" strokeWidth={1.2} height={60} amp={12} wl={480} speed={70} reverse className="w4" />
-        <WaveLayer stroke="rgba(103,232,249,.30)" strokeWidth={1.3} height={80} amp={16} wl={720} speed={55} className="w5" />
+        <WaveLayer stroke="var(--ill-wave)" strokeWidth={1} height={26} amp={4} wl={720} speed={140} className="w1" />
+        <WaveLayer stroke="var(--ill-wave)" strokeWidth={1} height={34} amp={6} wl={480} speed={110} reverse className="w2" />
+        <WaveLayer stroke="var(--ill-wave)" strokeWidth={1.1} height={46} amp={9} wl={360} speed={85} className="w3" />
+        <WaveLayer stroke="var(--ill-wave)" strokeWidth={1.2} height={60} amp={12} wl={480} speed={70} reverse className="w4" />
+        <WaveLayer stroke="var(--ill-wave)" strokeWidth={1.3} height={80} amp={16} wl={720} speed={55} className="w5" />
       </div>
 
       {/* far lane — a feeder container ship hull-up on the horizon, heading right */}

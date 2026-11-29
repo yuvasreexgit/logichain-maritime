@@ -5,11 +5,12 @@ import {
 } from 'recharts'
 import { useFetch, fmt } from '../utils'
 import { Card } from './ui'
-import { GRID, AXIS, BAR_TOOLTIP, TOOLTIP, LEGEND, REF_LINE, SERIES } from '../chartTheme'
+import { useChartTheme } from '../chartTheme'
 
 /** Results of the delay/ETA model re-trained and tested on real AIS data (backend: ml/ais_real.py). */
 export default function RealValidation() {
   const { data } = useFetch('/predict/real-validation')
+  const { GRID, AXIS, BAR_TOOLTIP, TOOLTIP, LEGEND, REF_LINE, SERIES } = useChartTheme()
   if (!data) return null // not run yet: the section simply doesn't show
   const m = data.metrics
   // Median, not mean: crew-entered ETAs are sometimes days stale, which would inflate the mean comparison.
@@ -31,13 +32,13 @@ export default function RealValidation() {
           <div className="stat-box"><div className="k">Within ±1 hour</div><div className="v">{fmt(m.model.within_1h_pct, 1)}%</div></div>
           <div className="stat-box">
             <div className="k">vs ship's own ETA (median error)</div>
-            <div className="v" style={{ color: vsEta > 0 ? SERIES.emerald : SERIES.coral }}>
+            <div className="v" style={{ color: vsEta > 0 ? 'var(--success)' : 'var(--danger)' }}>
               {vsEta == null ? '—' : `${vsEta > 0 ? '' : '+'}${fmt(Math.abs(vsEta), 0)}% ${vsEta > 0 ? 'less error' : 'more error'}`}
             </div>
           </div>
           <div className="stat-box">
             <div className="k">vs distance ÷ speed (median)</div>
-            <div className="v" style={{ color: vsNaive > 0 ? SERIES.emerald : SERIES.coral }}>
+            <div className="v" style={{ color: vsNaive > 0 ? 'var(--success)' : 'var(--danger)' }}>
               {`${fmt(Math.abs(vsNaive), 0)}% ${vsNaive > 0 ? 'less error' : 'more error'}`}
             </div>
           </div>
@@ -53,7 +54,7 @@ export default function RealValidation() {
                 <YAxis {...AXIS} />
                 <Tooltip {...BAR_TOOLTIP} formatter={(v, n) => [v == null ? '—' : `${fmt(v, 2)} h`, n]} />
                 <Legend {...LEGEND} iconType="square" />
-                <Bar dataKey="model" name="Our model" fill={SERIES.cyan} radius={3} maxBarSize={16} />
+                <Bar dataKey="model" name="Our model" fill={SERIES.accent} radius={3} maxBarSize={16} />
                 <Bar dataKey="reported" name="Ship's reported ETA" fill={SERIES.amber} fillOpacity={0.8} radius={3} maxBarSize={16} />
                 <Bar dataKey="naive" name="Distance ÷ speed" fill={SERIES.muted} fillOpacity={0.6} radius={3} maxBarSize={16} />
               </BarChart>
@@ -68,7 +69,7 @@ export default function RealValidation() {
                 <YAxis type="number" dataKey="pred" name="Predicted" unit=" h" domain={[0, maxAxis]} {...AXIS} />
                 <Tooltip {...TOOLTIP} formatter={(v, n) => [`${fmt(v, 1)} h`, n]} />
                 <ReferenceLine segment={[{ x: 0, y: 0 }, { x: maxAxis, y: maxAxis }]} stroke={REF_LINE} strokeDasharray="4 4" />
-                <Scatter data={data.scatter} fill={SERIES.cyan} fillOpacity={0.55} shape="circle" />
+                <Scatter data={data.scatter} fill={SERIES.accent} fillOpacity={0.5} shape="circle" />
               </ScatterChart>
             </ResponsiveContainer>
           </div>

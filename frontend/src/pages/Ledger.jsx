@@ -44,7 +44,7 @@ export default function Ledger() {
           title={`Transactions (${rows.length})`} icon={Database} noBody
           actions={<>
             <div style={{ position: 'relative' }}>
-              <Search size={15} style={{ position: 'absolute', left: 10, top: 10, color: '#8AA4B8' }} />
+              <Search size={15} style={{ position: 'absolute', left: 10, top: 10, color: 'var(--text-3)' }} />
               <input className="input" style={{ paddingLeft: 32, width: 210 }} placeholder="Search hash, eBL, actor…" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             <select className="select" style={{ width: 130 }} value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -76,7 +76,7 @@ export default function Ledger() {
 
         <div className="stack">
           <div className="info-box">
-            <h4><Info size={16} color="#22D3EE" /> What is recorded on-chain?</h4>
+            <h4><Info size={16} /> What is recorded on-chain?</h4>
             <ul>
               <li><b>MINT</b> — a new eBL token is created for the shipper with the Keccak-256 hash of the Bill of Lading document.</li>
               <li><b>EVENT</b> — each custody milestone (gate-in, loaded, transshipment, discharged, customs, delivered) is stored as a hash with actor, location and time.</li>

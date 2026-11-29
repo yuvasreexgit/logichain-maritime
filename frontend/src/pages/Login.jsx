@@ -6,6 +6,7 @@ import { useAuth } from '../auth'
 import { ErrorBanner } from '../components/ui'
 import { ShipLogo, BrandLockup, SignalBunting } from '../components/Ships'
 import SeaScene from '../components/SeaScene'
+import AppearanceMenu from '../components/Appearance'
 import { useFetch, fmt } from '../utils'
 
 const DEMO = [
@@ -224,6 +225,7 @@ export default function Login() {
   return (
     <div className="auth-page">
       <SeaScene />
+      <div className="auth-corner"><AppearanceMenu /></div>
 
       <div className="auth-wrap">
         <AuthHero />
@@ -231,10 +233,10 @@ export default function Login() {
         <div className="auth-card">
           <SignalBunting word="LOGICHAIN" className="auth-bunting" />
           <div className="auth-brand">
-            <ShipLogo size={38} />
+            <ShipLogo size={34} />
             <div>
-              <div className="auth-brand-name">LogiChain AI</div>
-              <div className="auth-brand-sub">Maritime Edition</div>
+              <div className="auth-brand-name">LogiChain</div>
+              <div className="auth-brand-sub">Maritime</div>
             </div>
           </div>
 

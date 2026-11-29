@@ -1,12 +1,13 @@
 /**
- * Maritime line-art & silhouette illustrations for the deep-sea theme.
- * Everything is inline SVG + CSS keyframes (see styles.css "Illustrations") — no image downloads.
+ * Maritime illustrations: brand mark, scene vessels, small ships and signal flags.
+ * Everything is inline SVG + CSS keyframes. Colours come from theme tokens via classes
+ * (see delight.css "illustration paint"), so the art follows light/dark and the accent colour.
  */
 import { useId } from 'react'
 
+/** Static fallbacks for code that still wants plain hex values. */
 export const PALETTE = {
-  abyss: '#030B14', deep: '#061A2B', cyan: '#22D3EE', aqua: '#2DD4BF', sky: '#38BDF8',
-  violet: '#A78BFA', coral: '#FB7185', amber: '#FBBF24', emerald: '#34D399', text: '#E2EEF7', muted: '#8AA4B8',
+  accent: '#0F8183', danger: '#B3261E', warn: '#9A5B00', success: '#1E7A48', info: '#2463A6', violet: '#6B4FA0',
 }
 
 /** Unique, CSS-safe id for SVG <defs> (React's useId contains colons). */
@@ -15,106 +16,111 @@ function useSvgId(prefix) {
 }
 
 // ---------------------------------------------------------------- brand mark
+/** Glyph of the mark on a 48 grid: a coaster in profile whose bridge + hull form an "L", one box on deck. */
+const GLYPH = (
+  <>
+    <rect x="12" y="10" width="8.5" height="23" rx="1.5" />
+    <rect x="23.5" y="20" width="11" height="9.5" rx="1.5" />
+    <path d="M9 32H40L35.5 39.5H14Q10.5 37.5 9 32Z" />
+  </>
+)
+const TILE_KNOCKOUT = 'M11 0H37A11 11 0 0 1 48 11V37A11 11 0 0 1 37 48H11A11 11 0 0 1 0 37V11A11 11 0 0 1 11 0Z'
+  + 'M13.5 10A1.5 1.5 0 0 0 12 11.5V32H9Q10.5 37.5 14 39.5H35.5L40 32H20.5V11.5A1.5 1.5 0 0 0 19 10Z'
+  + 'M25 20A1.5 1.5 0 0 0 23.5 21.5V28A1.5 1.5 0 0 0 25 29.5H33A1.5 1.5 0 0 0 34.5 28V21.5A1.5 1.5 0 0 0 33 20Z'
+
 /**
- * LogiChain monogram: two interlocking chain links that double as a container stack,
- * riding a raked hull line above a single wave. Line-art, cyan → teal gradient.
+ * LogiChain mark: a small coaster seen side-on — the bridge and hull read as an "L", a single
+ * container on deck. Flat, one colour (currentColor), legible down to 16 px.
+ *  - variant "tile" (default): a rounded tile with the ship knocked out
+ *  - variant "glyph": the ship alone
  */
-export function ShipLogo({ size = 40, className = '' }) {
-  const g = useSvgId('lc-g')
+export function ShipLogo({ size = 40, className = '', variant = 'tile' }) {
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} className={`logo-mark ${className}`} aria-hidden="true" fill="none">
-      <defs>
-        <linearGradient id={g} x1="6" y1="8" x2="42" y2="42" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#67E8F9" />
-          <stop offset=".55" stopColor="#22D3EE" />
-          <stop offset="1" stopColor="#2DD4BF" />
-        </linearGradient>
-      </defs>
-      <g stroke={`url(#${g})`} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        {/* chain links / container stack */}
-        <rect x="11.5" y="11" width="15" height="8.5" rx="4.25" />
-        <rect x="21.5" y="15.5" width="15" height="8.5" rx="4.25" />
-        {/* hull with raked bow */}
-        <path d="M6.5 28.5 H41.5 L36.2 35.5 H12.6 Q9 33.6 6.5 28.5 Z" />
-        {/* wave */}
-        <path d="M8 41 q3.5 -2.6 7 0 t7 0 t7 0 t7 0 t4 -1" opacity=".75" />
-      </g>
+    <svg viewBox="0 0 48 48" width={size} height={size} className={`logo-mark ${className}`} aria-hidden="true" fill="currentColor">
+      {variant === 'glyph' ? GLYPH : <path d={TILE_KNOCKOUT} fillRule="evenodd" />}
     </svg>
   )
 }
 
-/** Mark + wordmark lockup ("LogiChain" + lighter "AI" + tracked MARITIME). */
+/** Mark + wordmark lockup: "LogiChain" with a plain "Maritime" label. */
 export function BrandLockup({ size = 36, className = '' }) {
   return (
     <div className={`lockup ${className}`}>
       <ShipLogo size={size} />
       <div className="lockup-text">
-        <div className="lockup-name">LogiChain<span>AI</span></div>
+        <div className="lockup-name">LogiChain</div>
         <div className="lockup-sub">Maritime</div>
       </div>
     </div>
   )
 }
 
+/**
+ * Small side-view coaster (46 × 22, bow right) used by the sidebar, the voyage strip and the
+ * loader: solid hull, bridge, three boxes (two in the accent colour).
+ */
+export function MiniShip({ width, height, className = '', children }) {
+  return (
+    <svg viewBox="0 0 46 22" width={width} height={height} className={className} aria-hidden="true">
+      <path className="mh" d="M2 13.5 H38 Q42 13.2 45 11 L41.5 19 H6 Q3.4 17 2 13.5 Z" />
+      <path className="ms" d="M6.5 13.6 V7.2 H8.6 V4.6 H15.4 V7.2 H16.6 V13.6 Z" />
+      <rect className="mb" x="19" y="9.4" width="5.6" height="4.2" rx=".5" />
+      <rect className="mb-2" x="25.4" y="8.2" width="5.6" height="5.4" rx=".5" />
+      <rect className="mb" x="31.8" y="10.2" width="4.6" height="3.4" rx=".5" />
+      <path d="M11.8 4.6 V1.2" stroke="var(--mini-house)" style={{ stroke: 'var(--mini-house)' }} strokeWidth=".9" />
+      {children}
+    </svg>
+  )
+}
+
 // ---------------------------------------------------------------- container ship silhouette
 // Deterministic stack heights so the profile looks natural but never changes between renders.
 const STACKS = [3, 4, 4, 3, 4, 4, 2, 4, 3, 4, 4, 3, 4, 3, 2]
+const boxClass = (i, t) => {
+  const k = (i * 7 + t * 3) % 6
+  return k === 0 || k === 3 ? 'ill-box-acc' : k === 1 ? 'ill-box-2' : 'ill-box'
+}
 
 /**
- * Side-view container ship silhouette (bow to the right) with a soft rim light and
- * navigation lights as seen from abeam: forward (low) + aft (high) white masthead lights and ONE
- * sidelight at the bridge wing — green when we see her starboard side (heading right), red when
- * she's mirrored to head left (port side towards us). Sternlights aren't visible from abeam.
+ * Side-view container ship silhouette (bow to the right). Some boxes are painted in the accent
+ * colour and the boot-topping stripe follows it too. Navigation lights as seen from abeam: forward
+ * (low) + aft (high) white masthead lights and ONE sidelight — green heading right, red heading left.
+ * Lights only show at night (dark theme).
  */
 export function ContainerShip({ className = '', style, lights = true, sidelight = 'green', ...rest }) {
-  const hull = useSvgId('cs-hull')
-  const stack = useSvgId('cs-stack')
-  const side = sidelight === 'red' ? '#FB7185' : '#34D399'
+  const side = sidelight === 'red' ? '#E07A6A' : '#5FB98B'
   return (
     <svg viewBox="0 0 600 112" className={className} style={style} aria-hidden="true" {...rest}>
-      <defs>
-        <linearGradient id={hull} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0B2236" />
-          <stop offset="1" stopColor="#020912" />
-        </linearGradient>
-        <linearGradient id={stack} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0E2A40" />
-          <stop offset="1" stopColor="#06141F" />
-        </linearGradient>
-      </defs>
-
       {/* container stacks */}
-      <g fill={`url(#${stack})`} stroke="rgba(125,211,252,.16)" strokeWidth=".8">
+      <g stroke="var(--ill-sil)" style={{ stroke: 'var(--ill-sil)' }} strokeWidth=".9">
         {STACKS.map((tiers, i) => {
           const x = 134 + i * 27
           return Array.from({ length: tiers }, (_, t) => (
-            <rect key={`${i}-${t}`} x={x} y={68 - (t + 1) * 9.5} width="25" height="9" rx=".6" />
+            <rect key={`${i}-${t}`} className={boxClass(i, t)} x={x} y={68 - (t + 1) * 9.5} width="25" height="9" rx=".6" />
           ))
         })}
       </g>
 
       {/* superstructure + funnel */}
-      <path d="M62 68 V36 H68 V24 H120 V36 H126 V68 Z" fill={`url(#${hull})`} stroke="rgba(125,211,252,.22)" strokeWidth=".8" />
-      <path d="M38 68 L42 30 H58 V68 Z" fill={`url(#${hull})`} stroke="rgba(125,211,252,.18)" strokeWidth=".8" />
-      <path d="M94 24 V8 M86 13 H102" stroke="rgba(125,211,252,.35)" strokeWidth="1" />
+      <path className="ill-sil-2 ill-rim" d="M62 68 V36 H68 V24 H120 V36 H126 V68 Z" strokeWidth=".8" />
+      <path className="ill-sil ill-rim" d="M38 68 L42 30 H58 V68 Z" strokeWidth=".8" />
+      <path className="ill-mast" d="M94 24 V8 M86 13 H102" strokeWidth="1" fill="none" />
       {/* bow mast */}
-      <path d="M566 64 V36" stroke="rgba(125,211,252,.35)" strokeWidth="1" />
+      <path className="ill-mast" d="M566 64 V36" strokeWidth="1" />
 
       {/* hull */}
-      <path d="M16 68 H548 Q572 66 592 58 L570 102 H44 Q30 94 22 80 Z" fill={`url(#${hull})`} />
-      {/* rim light along the deck & bow */}
-      <path d="M16 68 H548 Q572 66 592 58" fill="none" stroke="rgba(103,232,249,.55)" strokeWidth="1" />
-      <path d="M592 58 L570 102" fill="none" stroke="rgba(103,232,249,.18)" strokeWidth="1" />
-      {/* boot-topping line */}
-      <path d="M40 94 H574" stroke="rgba(251,113,133,.22)" strokeWidth="1.2" />
+      <path className="ill-sil" d="M16 68 H548 Q572 66 592 58 L570 102 H44 Q30 94 22 80 Z" />
+      <path className="ill-rim" d="M16 68 H548 Q572 66 592 58" fill="none" strokeWidth="1" />
+      {/* boot-topping stripe in the accent colour */}
+      <path className="ill-stripe" d="M40 94 H574" strokeWidth="2" />
 
       {lights && (
         <g>
           {/* bridge windows */}
-          {[72, 80, 88, 96, 104, 112].map((x) => <rect key={x} x={x} y="27.5" width="5" height="2.2" rx=".5" fill="#FDE68A" opacity=".75" />)}
-          {[76, 92, 108].map((x) => <rect key={x} x={x} y="44" width="4" height="2" rx=".5" fill="#FDE68A" opacity=".35" />)}
-          <circle className="nav-light nl-white" cx="566" cy="35" r="2.1" fill="#F8FAFC" />
-          <circle className="nav-light nl-white nl-slow" cx="94" cy="7" r="1.8" fill="#F8FAFC" />
+          {[72, 80, 88, 96, 104, 112].map((x) => <rect key={x} className="ill-win" x={x} y="27.5" width="5" height="2.2" rx=".5" />)}
+          {[76, 92, 108].map((x) => <rect key={x} className="ill-win" x={x} y="44" width="4" height="2" rx=".5" style={{ opacity: 'calc(.15 + .3 * var(--light-opacity))' }} />)}
+          <circle className="nav-light nl-white" cx="566" cy="35" r="2.1" fill="#F3F1EA" />
+          <circle className="nav-light nl-white nl-slow" cx="94" cy="7" r="1.8" fill="#F3F1EA" />
           <circle className={`nav-light ${sidelight === 'red' ? 'nl-red' : 'nl-green'}`} cx="125" cy="31" r="2" fill={side} />
         </g>
       )}
@@ -123,7 +129,7 @@ export function ContainerShip({ className = '', style, lights = true, sidelight 
 }
 
 // ---------------------------------------------------------------- lighthouse
-/** Slim lighthouse silhouette on a headland, with a slow soft beam sweep. */
+/** Slim lighthouse on a headland; at night (dark theme) a soft warm beam sweeps slowly. */
 export function Lighthouse({ className = '', style }) {
   const beam = useSvgId('lh-beam')
   const glow = useSvgId('lh-glow')
@@ -131,29 +137,30 @@ export function Lighthouse({ className = '', style }) {
     <svg viewBox="0 0 160 260" className={className} style={style} aria-hidden="true" overflow="visible">
       <defs>
         <linearGradient id={beam} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#E0F7FF" stopOpacity=".55" />
-          <stop offset=".35" stopColor="#A5F3FC" stopOpacity=".18" />
-          <stop offset="1" stopColor="#A5F3FC" stopOpacity="0" />
+          <stop offset="0" stopColor="#F2E7CB" stopOpacity=".32" />
+          <stop offset=".35" stopColor="#F2E7CB" stopOpacity=".08" />
+          <stop offset="1" stopColor="#F2E7CB" stopOpacity="0" />
         </linearGradient>
         <radialGradient id={glow}>
-          <stop offset="0" stopColor="#FEF3C7" stopOpacity=".95" />
-          <stop offset=".4" stopColor="#A5F3FC" stopOpacity=".35" />
-          <stop offset="1" stopColor="#A5F3FC" stopOpacity="0" />
+          <stop offset="0" stopColor="#F6E9C6" stopOpacity=".85" />
+          <stop offset=".45" stopColor="#F6E9C6" stopOpacity=".12" />
+          <stop offset="1" stopColor="#F6E9C6" stopOpacity="0" />
         </radialGradient>
       </defs>
       <g className="ill-beam">
         <path d="M80 62 L900 -40 L900 150 Z" fill={`url(#${beam})`} />
       </g>
-      <circle cx="80" cy="62" r="26" fill={`url(#${glow})`} className="ill-lamp" />
-      {/* tower */}
-      <path d="M68 210 L72 84 H88 L92 210 Z" fill="#06121E" stroke="rgba(125,211,252,.22)" strokeWidth=".8" />
-      <path d="M70.5 150 H89.5 M71.6 118 H88.4" stroke="rgba(125,211,252,.12)" strokeWidth="1" />
-      <rect x="66" y="78" width="28" height="6" rx="1" fill="#06121E" stroke="rgba(125,211,252,.25)" strokeWidth=".8" />
-      <rect x="72" y="56" width="16" height="22" rx="1.5" fill="#0B2236" stroke="rgba(165,243,252,.45)" strokeWidth=".8" />
-      <rect x="75" y="60" width="10" height="14" rx="1" fill="#FEF3C7" opacity=".85" />
-      <path d="M70 56 L80 44 L90 56 Z" fill="#06121E" stroke="rgba(125,211,252,.3)" strokeWidth=".8" />
+      <circle cx="80" cy="62" r="18" fill={`url(#${glow})`} className="ill-lamp" />
+      {/* tower with day-mark bands in the accent colour */}
+      <path className="ill-sil ill-rim" d="M68 210 L72 84 H88 L92 210 Z" strokeWidth=".8" />
+      <path className="ill-box-acc" d="M70.3 160 L71 136 H89 L89.7 160 Z" style={{ opacity: 0.85 }} />
+      <path className="ill-box-acc" d="M69.3 196 L69.9 178 H90.1 L90.7 196 Z" style={{ opacity: 0.85 }} />
+      <rect className="ill-sil ill-rim" x="66" y="78" width="28" height="6" rx="1" strokeWidth=".8" />
+      <rect className="ill-sil-2 ill-rim" x="72" y="56" width="16" height="22" rx="1.5" strokeWidth=".8" />
+      <rect className="ill-win" x="75" y="60" width="10" height="14" rx="1" />
+      <path className="ill-sil ill-rim" d="M70 56 L80 44 L90 56 Z" strokeWidth=".8" />
       {/* headland */}
-      <path d="M-20 262 Q4 220 40 214 Q62 204 96 208 Q132 204 160 228 L170 262 Z" fill="#030A12" stroke="rgba(125,211,252,.12)" strokeWidth=".8" />
+      <path className="ill-sil ill-rim" d="M-20 262 Q4 220 40 214 Q62 204 96 208 Q132 204 160 228 L170 262 Z" strokeWidth=".8" />
     </svg>
   )
 }
@@ -166,16 +173,16 @@ function lcg(seed) {
 const STAR_FIELD = (() => {
   const r = lcg(7)
   return Array.from({ length: 90 }, (_, i) => ({
-    x: r() * 1000, y: r() * 420, rad: r() < 0.12 ? 1.25 : 0.4 + r() * 0.55, o: 0.25 + r() * 0.6, tw: i % 7 === 0,
+    x: r() * 1000, y: r() * 420, rad: r() < 0.12 ? 1.2 : 0.4 + r() * 0.5, o: 0.2 + r() * 0.55, tw: i % 7 === 0,
   }))
 })()
 
-/** Faint star field (preserveAspectRatio slice so it fills any container). */
+/** Faint star field (preserveAspectRatio slice so it fills any container). Hidden in daylight. */
 export function Stars({ className = '', style }) {
   return (
     <svg viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" className={className} style={style} aria-hidden="true">
       {STAR_FIELD.map((s, i) => (
-        <circle key={i} cx={s.x} cy={s.y} r={s.rad} fill="#E0F2FE" opacity={s.o} className={s.tw ? 'star-tw' : undefined}
+        <circle key={i} cx={s.x} cy={s.y} r={s.rad} fill="#E6ECEC" opacity={s.o} className={s.tw ? 'star-tw' : undefined}
           style={s.tw ? { animationDelay: `${(i % 9) * -0.8}s` } : undefined} />
       ))}
     </svg>
@@ -194,8 +201,8 @@ function wavePath(width, amp, wl, base, h, closed = true) {
 /**
  * One scrolling wave band. The SVG is 200% wide and contains two identical periods,
  * so translating it by -50% loops seamlessly (wavelength must divide 1440).
- *  - color: fill colour (omit for a pure line)
- *  - stroke: optional crest line colour (line-art waves)
+ *  - color: fill colour (omit for a pure line) — any CSS colour, including var(--token)
+ *  - stroke: optional crest line colour
  */
 export function WaveLayer({
   color, stroke, strokeWidth = 1.2, height = 80, amp = 14, wl = 360, speed = 24, reverse = false, className = '', style,
@@ -204,8 +211,8 @@ export function WaveLayer({
     <div className={`wave-layer ${className}`} style={{ height, ...style }} aria-hidden="true">
       <svg viewBox="0 0 2880 100" preserveAspectRatio="none"
         style={{ animationDuration: `${speed}s`, animationDirection: reverse ? 'reverse' : 'normal' }}>
-        {color && <path d={wavePath(2880, amp, wl, 30, 100)} fill={color} />}
-        {stroke && <path d={wavePath(2880, amp, wl, 30, 100, false)} fill="none" stroke={stroke} strokeWidth={strokeWidth} vectorEffect="non-scaling-stroke" />}
+        {color && <path d={wavePath(2880, amp, wl, 30, 100)} style={{ fill: color }} />}
+        {stroke && <path d={wavePath(2880, amp, wl, 30, 100, false)} fill="none" style={{ stroke }} strokeWidth={strokeWidth} vectorEffect="non-scaling-stroke" />}
       </svg>
     </div>
   )
@@ -226,12 +233,7 @@ export function BobbingShip({ size = 56 }) {
       </svg>
       <span className="sl-run">
         <span className="sl-bob">
-          <svg viewBox="0 0 46 22" className="sl-ship">
-            <path d="M2 13.5 H38 Q42 13.2 45 11 L41.5 19 H6 Q3.4 17 2 13.5 Z" fill="#0B2236" stroke="#67E8F9" strokeWidth="1.1" strokeLinejoin="round" />
-            <path d="M6.5 13.5 V7.2 H8.6 V4.6 H15.4 V7.2 H16.6 V13.5" fill="#0B2236" stroke="#67E8F9" strokeWidth="1" strokeLinejoin="round" />
-            <path d="M19 13.5 V9.6 H24.6 V13.5 M25.4 13.5 V8.4 H31 V13.5 M31.8 13.5 V10.4 H36.4 V13.5" fill="none" stroke="#2DD4BF" strokeWidth=".9" />
-            <path d="M11.8 4.6 V1.2" stroke="#67E8F9" strokeWidth=".9" />
-          </svg>
+          <MiniShip className="sl-ship" />
           <span className="sl-foam" />
         </span>
       </span>
@@ -240,51 +242,52 @@ export function BobbingShip({ size = 56 }) {
 }
 
 // ---------------------------------------------------------------- scene vessels (side view, bow right)
-const SIL = '#06131F'
-const RIM = 'rgba(125,211,252,.24)'
+const SIDE = { green: '#5FB98B', red: '#E07A6A' }
+const WHITE = '#F3F1EA'
 
 /** Long low crude tanker: aft accommodation, catwalk, forward mast. 400 × 60, waterline y = 52. */
 export function TankerShip({ sidelight = 'green', ...rest }) {
-  const side = sidelight === 'red' ? '#FB7185' : '#34D399'
+  const side = SIDE[sidelight] || SIDE.green
   return (
     <svg viewBox="0 0 400 60" aria-hidden="true" {...rest}>
-      <path d="M6 40 H372 Q388 39 398 33 L387 58 H22 Q12 51 6 40 Z" fill={SIL} />
-      <path d="M6 40 H372 Q388 39 398 33" fill="none" stroke="rgba(103,232,249,.45)" strokeWidth=".9" />
-      <path d="M70 37.6 H358" stroke={RIM} strokeWidth="1.1" />
-      <path d="M90 37.6 V35.4 M130 37.6 V35.4 M170 37.6 V35.4 M210 37.6 V35.4 M250 37.6 V35.4 M290 37.6 V35.4 M330 37.6 V35.4" stroke={RIM} strokeWidth=".8" />
-      <rect x="196" y="33" width="10" height="5" fill={SIL} stroke={RIM} strokeWidth=".6" />
-      <path d="M18 40 V20 H24 V12.5 H58 V20 H63 V40 Z" fill={SIL} stroke={RIM} strokeWidth=".7" />
-      <path d="M26 12.5 L28.2 3.5 H37.6 L38.6 12.5 Z" fill={SIL} stroke={RIM} strokeWidth=".7" />
-      <path d="M45 12.5 V2 M40.5 5 H49.5 M372 39 V17.5" stroke="rgba(125,211,252,.35)" strokeWidth=".8" />
-      {[29, 34, 39, 44, 49, 54].map((x) => <rect key={x} x={x} y="14.6" width="3" height="1.4" fill="#FDE68A" opacity=".7" />)}
-      {[30, 40, 50].map((x) => <rect key={x} x={x} y="25" width="2.6" height="1.3" fill="#FDE68A" opacity=".35" />)}
-      <circle className="nav-light nl-white" cx="372" cy="16.8" r="1.5" fill="#F8FAFC" />
-      <circle className="nav-light nl-white" cx="45" cy="1.6" r="1.4" fill="#F8FAFC" />
+      <path className="ill-sil" d="M6 40 H372 Q388 39 398 33 L387 58 H22 Q12 51 6 40 Z" />
+      <path className="ill-rim" d="M6 40 H372 Q388 39 398 33" fill="none" strokeWidth=".9" />
+      <path className="ill-stripe" d="M20 53.5 H385" strokeWidth="1.6" />
+      <path className="ill-mast" d="M70 37.6 H358" strokeWidth="1.1" />
+      <path className="ill-mast" d="M90 37.6 V35.4 M130 37.6 V35.4 M170 37.6 V35.4 M210 37.6 V35.4 M250 37.6 V35.4 M290 37.6 V35.4 M330 37.6 V35.4" strokeWidth=".8" />
+      <rect className="ill-sil ill-rim" x="196" y="33" width="10" height="5" strokeWidth=".6" />
+      <path className="ill-sil-2 ill-rim" d="M18 40 V20 H24 V12.5 H58 V20 H63 V40 Z" strokeWidth=".7" />
+      <path className="ill-sil ill-rim" d="M26 12.5 L28.2 3.5 H37.6 L38.6 12.5 Z" strokeWidth=".7" />
+      <path className="ill-mast" d="M45 12.5 V2 M40.5 5 H49.5 M372 39 V17.5" strokeWidth=".8" fill="none" />
+      {[29, 34, 39, 44, 49, 54].map((x) => <rect key={x} className="ill-win" x={x} y="14.6" width="3" height="1.4" />)}
+      {[30, 40, 50].map((x) => <rect key={x} className="ill-win" x={x} y="25" width="2.6" height="1.3" style={{ opacity: 'calc(.15 + .3 * var(--light-opacity))' }} />)}
+      <circle className="nav-light nl-white" cx="372" cy="16.8" r="1.5" fill={WHITE} />
+      <circle className="nav-light nl-white" cx="45" cy="1.6" r="1.4" fill={WHITE} />
       <circle className={`nav-light ${sidelight === 'red' ? 'nl-red' : 'nl-green'}`} cx="62" cy="19.4" r="1.5" fill={side} />
     </svg>
   )
 }
-TankerShip.meta = { w: 400, h: 60, wl: 52, stern: 8, bow: 396, funnel: [33, 3], lights: [[372, 16.8, '#F8FAFC'], [45, 1.6, '#F8FAFC'], [62, 19.4, 'side']] }
+TankerShip.meta = { w: 400, h: 60, wl: 52, stern: 8, bow: 396, funnel: [33, 3], lights: [[372, 16.8, WHITE], [45, 1.6, WHITE], [62, 19.4, 'side']] }
 
-/** Harbour tug: big fendered bow, tall wheelhouse, one masthead light + sidelight. 90 × 40, waterline 34. */
+/** Harbour tug: big fendered bow, tall wheelhouse, accent hull band. 90 × 40, waterline 34. */
 export function TugBoat({ sidelight = 'green', ...rest }) {
-  const side = sidelight === 'red' ? '#FB7185' : '#34D399'
+  const side = SIDE[sidelight] || SIDE.green
   return (
     <svg viewBox="0 0 90 40" aria-hidden="true" {...rest}>
-      <path d="M4 26 H70 Q82 25.4 88 20.5 L82.5 38 H10 Q5.6 33 4 26 Z" fill={SIL} />
-      <path d="M4 26 H70 Q82 25.4 88 20.5" fill="none" stroke="rgba(103,232,249,.5)" strokeWidth=".9" />
-      <path d="M84 22.6 Q87.5 26 85.4 31" fill="none" stroke="#02070E" strokeWidth="3.2" strokeLinecap="round" />
-      <path d="M6 29.5 H80" stroke="rgba(2,7,14,.9)" strokeWidth="2.2" />
-      <path d="M30 26 V14 H55 V26 Z M34 14 V8.5 H50 V14" fill={SIL} stroke={RIM} strokeWidth=".7" />
-      <path d="M19.5 26 L21.6 13.4 H27.6 L28.6 26 Z" fill={SIL} stroke={RIM} strokeWidth=".7" />
-      <path d="M44 8.5 V1.5" stroke="rgba(125,211,252,.4)" strokeWidth=".8" />
-      {[35.5, 40, 44.5, 49].map((x) => <rect key={x} x={x} y="10.4" width="2.6" height="1.6" fill="#FDE68A" opacity=".8" />)}
-      <circle className="nav-light nl-white" cx="44" cy="1.6" r="1.3" fill="#F8FAFC" />
+      <path className="ill-sil" d="M4 26 H70 Q82 25.4 88 20.5 L82.5 38 H10 Q5.6 33 4 26 Z" />
+      <path className="ill-rim" d="M4 26 H70 Q82 25.4 88 20.5" fill="none" strokeWidth=".9" />
+      <path d="M84 22.6 Q87.5 26 85.4 31" fill="none" stroke="rgba(0,0,0,.4)" strokeWidth="3.2" strokeLinecap="round" />
+      <path className="ill-stripe" d="M6 29.5 H80" strokeWidth="2.2" />
+      <path className="ill-sil-2 ill-rim" d="M30 26 V14 H55 V26 Z M34 14 V8.5 H50 V14" strokeWidth=".7" />
+      <path className="ill-sil ill-rim" d="M19.5 26 L21.6 13.4 H27.6 L28.6 26 Z" strokeWidth=".7" />
+      <path className="ill-mast" d="M44 8.5 V1.5" strokeWidth=".8" />
+      {[35.5, 40, 44.5, 49].map((x) => <rect key={x} className="ill-win" x={x} y="10.4" width="2.6" height="1.6" />)}
+      <circle className="nav-light nl-white" cx="44" cy="1.6" r="1.3" fill={WHITE} />
       <circle className={`nav-light ${sidelight === 'red' ? 'nl-red' : 'nl-green'}`} cx="54" cy="12.2" r="1.25" fill={side} />
     </svg>
   )
 }
-TugBoat.meta = { w: 90, h: 40, wl: 34, stern: 6, bow: 86, funnel: [24, 13], lights: [[44, 1.6, '#F8FAFC'], [54, 12.2, 'side']] }
+TugBoat.meta = { w: 90, h: 40, wl: 34, stern: 6, bow: 86, funnel: [24, 13], lights: [[44, 1.6, WHITE], [54, 12.2, 'side']] }
 
 /**
  * Small trawler lying to her nets: green-over-white all-round lights at the masthead (the real
@@ -298,30 +301,30 @@ export function FishingBoat({ sidelight, ...props }) {
     <svg viewBox="0 0 70 44" aria-hidden="true" overflow="visible" {...props}>
       <defs>
         <radialGradient id={glow}>
-          <stop offset="0" stopColor="#FDE68A" stopOpacity=".95" />
-          <stop offset=".3" stopColor="#FBBF24" stopOpacity=".38" />
-          <stop offset="1" stopColor="#FBBF24" stopOpacity="0" />
+          <stop offset="0" stopColor="#F3D79A" stopOpacity=".8" />
+          <stop offset=".3" stopColor="#E3B565" stopOpacity=".25" />
+          <stop offset="1" stopColor="#E3B565" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <path d="M40 31 V5 M40 8.5 L62 27.5 M40 6.5 L9 29" stroke="rgba(125,211,252,.32)" strokeWidth=".7" />
-      <path d="M2 29.5 Q30 33.2 59 28 Q65 26.6 69 21.5 L62.5 41.5 H8.5 Q4 36.5 2 29.5 Z" fill={SIL} />
-      <path d="M2 29.5 Q30 33.2 59 28 Q65 26.6 69 21.5" fill="none" stroke="rgba(103,232,249,.45)" strokeWidth=".8" />
-      <path d="M13 31 V20 H29 V31.4" fill={SIL} stroke={RIM} strokeWidth=".7" />
-      <rect x="16" y="22.4" width="4" height="2.6" fill="#FDE68A" opacity=".75" />
-      <rect x="22.5" y="22.4" width="4" height="2.6" fill="#FDE68A" opacity=".55" />
+      <path className="ill-mast" d="M40 31 V5 M40 8.5 L62 27.5 M40 6.5 L9 29" strokeWidth=".7" fill="none" />
+      <path className="ill-sil" d="M2 29.5 Q30 33.2 59 28 Q65 26.6 69 21.5 L62.5 41.5 H8.5 Q4 36.5 2 29.5 Z" />
+      <path className="ill-rim" d="M2 29.5 Q30 33.2 59 28 Q65 26.6 69 21.5" fill="none" strokeWidth=".8" />
+      <path className="ill-box-acc" d="M13 31.2 V20 H29 V31.6 Z" />
+      <rect className="ill-win" x="16" y="22.4" width="4" height="2.6" />
+      <rect className="ill-win" x="22.5" y="22.4" width="4" height="2.6" />
       <g className="fb-lantern">
-        <path d="M33 16 V20.5" stroke="rgba(125,211,252,.4)" strokeWidth=".5" />
-        <circle cx="33" cy="22" r="12" fill={`url(#${glow})`} className="fb-glow" />
-        <rect x="31.8" y="20.6" width="2.4" height="3" rx=".6" fill="#FEF3C7" />
+        <path className="ill-mast" d="M33 16 V20.5" strokeWidth=".5" />
+        <g className="refl-g"><circle cx="33" cy="22" r="11" fill={`url(#${glow})`} className="fb-glow" /></g>
+        <rect className="ill-win" x="31.8" y="20.6" width="2.4" height="3" rx=".6" />
       </g>
-      <circle className="nav-light nl-green" cx="40" cy="3.6" r="1.3" fill="#34D399" />
-      <circle className="nav-light nl-white" cx="40" cy="8" r="1.2" fill="#F8FAFC" />
+      <circle className="nav-light nl-green" cx="40" cy="3.6" r="1.3" fill={SIDE.green} />
+      <circle className="nav-light nl-white" cx="40" cy="8" r="1.2" fill={WHITE} />
     </svg>
   )
 }
-FishingBoat.meta = { w: 70, h: 44, wl: 38, stern: 4, bow: 68, lights: [[40, 3.6, '#34D399'], [40, 8, '#F8FAFC'], [33, 22, '#FBBF24']] }
+FishingBoat.meta = { w: 70, h: 44, wl: 38, stern: 4, bow: 68, lights: [[40, 3.6, SIDE.green], [40, 8, WHITE], [33, 22, '#E3B565']] }
 
-ContainerShip.meta = { w: 600, h: 112, wl: 97, stern: 22, bow: 590, funnel: [50, 29], lights: [[566, 35, '#F8FAFC'], [94, 7, '#F8FAFC'], [125, 31, 'side']] }
+ContainerShip.meta = { w: 600, h: 112, wl: 97, stern: 22, bow: 590, funnel: [50, 29], lights: [[566, 35, WHITE], [94, 7, WHITE], [125, 31, 'side']] }
 
 // ---------------------------------------------------------------- International Code of Signals flags
 // Real flag designs, drawn on a 30 × 20 field (hoist on the left). Swallow-tail for "A".
@@ -351,7 +354,7 @@ export function SignalBunting({ word = 'LOGICHAIN', className = '' }) {
   return (
     <div className={`bunting ${className}`} role="img" aria-label={`Signal flags spell ${word}`} tabIndex={0}>
       <svg className="bunting-line" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 1 Q50 15 100 1" fill="none" stroke="rgba(203,213,225,.45)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        <path d="M0 1 Q50 15 100 1" fill="none" style={{ stroke: 'var(--text-4)' }} strokeWidth="1" vectorEffect="non-scaling-stroke" />
       </svg>
       {letters.map((ch, i) => {
         const t = (i + 1) / (n + 1)
@@ -370,10 +373,10 @@ export function SignalBunting({ word = 'LOGICHAIN', className = '' }) {
 }
 
 /** Top-down sleek hull glyph used for Leaflet vessel markers (points "up" = north). */
-export function vesselMarkerSvg(color, size) {
+export function vesselMarkerSvg(color, size, stroke = '#FFFFFF') {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 40" width="${size * 0.6}" height="${size}">`
-    + `<path d="M12 1.5 C16.6 8 18 13.5 18 19.5 V33 Q18 37.5 14 37.5 H10 Q6 37.5 6 33 V19.5 C6 13.5 7.4 8 12 1.5 Z" fill="${color}" fill-opacity=".92" stroke="rgba(240,253,255,.9)" stroke-width="1.3"/>`
-    + '<path d="M12 8 V27" stroke="rgba(3,11,20,.45)" stroke-width="1.3" stroke-linecap="round"/>'
-    + '<rect x="8.6" y="29" width="6.8" height="4.4" rx="1.2" fill="rgba(3,11,20,.6)"/>'
+    + `<path d="M12 1.5 C16.6 8 18 13.5 18 19.5 V33 Q18 37.5 14 37.5 H10 Q6 37.5 6 33 V19.5 C6 13.5 7.4 8 12 1.5 Z" fill="${color}" stroke="${stroke}" stroke-width="1.6"/>`
+    + '<path d="M12 8 V27" stroke="rgba(0,0,0,.28)" stroke-width="1.3" stroke-linecap="round"/>'
+    + '<rect x="8.6" y="29" width="6.8" height="4.4" rx="1.2" fill="rgba(0,0,0,.35)"/>'
     + '</svg>'
 }

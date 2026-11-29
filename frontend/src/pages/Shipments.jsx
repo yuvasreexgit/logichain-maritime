@@ -132,7 +132,7 @@ export default function Shipments() {
         title={`Shipments (${rows.length})`} icon={Package} noBody
         actions={<>
           <div style={{ position: 'relative' }}>
-            <Search size={15} style={{ position: 'absolute', left: 10, top: 10, color: '#8AA4B8' }} />
+            <Search size={15} style={{ position: 'absolute', left: 10, top: 10, color: 'var(--text-3)' }} />
             <input className="input" style={{ paddingLeft: 32, width: 240 }} placeholder="Search eBL, container, cargo…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <select className="select" style={{ width: 170 }} value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -154,8 +154,8 @@ export default function Shipments() {
                     <td className="mono">{s.container_no}</td>
                     <td>
                       <div className="row" style={{ gap: 6 }}>
-                        {s.cargo_type === 'reefer' && <Snowflake size={14} color="#38BDF8" />}
-                        {s.cargo_type === 'hazardous' && <AlertTriangle size={14} color="#FBBF24" />}
+                        {s.cargo_type === 'reefer' && <Snowflake size={14} style={{ color: 'var(--info)' }} />}
+                        {s.cargo_type === 'hazardous' && <AlertTriangle size={14} style={{ color: 'var(--warn)' }} />}
                         {s.cargo}
                       </div>
                       <div className="small faint">{fmt(s.weight_t, 1)} t · {s.teu} TEU</div>

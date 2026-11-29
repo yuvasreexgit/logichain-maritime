@@ -1,40 +1,53 @@
 /**
- * Shared Recharts styling for the deep-sea dark theme.
- * Spread these props onto Recharts primitives, e.g. <CartesianGrid {...GRID} />, <XAxis {...AXIS} />.
+ * Recharts styling that follows the current theme + accent.
+ *   const { GRID, AXIS, TOOLTIP, SERIES } = useChartTheme()
+ *   <CartesianGrid {...GRID} /> <XAxis {...AXIS} /> <Line stroke={SERIES.accent} />
+ * Components re-render (and charts recolour) whenever the scheme or accent changes.
  */
-export const SERIES = {
-  cyan: '#22D3EE', aqua: '#2DD4BF', sky: '#38BDF8', violet: '#A78BFA',
-  coral: '#FB7185', amber: '#FBBF24', emerald: '#34D399', blue: '#60A5FA',
-  text: '#E2EEF7', muted: '#8AA4B8', faint: '#6E889C',
+import { useMemo } from 'react'
+import { useTheme } from './ThemeContext'
+
+const FONT = "'IBM Plex Sans', system-ui, sans-serif"
+
+export function buildChartTheme(t) {
+  const SERIES = {
+    accent: t.accent, cyan: t.accent, aqua: t.accent,
+    sky: t.info, blue: t.info, violet: t.violet,
+    coral: t.danger, amber: t.warn, emerald: t.success,
+    text: t.text, muted: t.text3, faint: t.text4,
+  }
+  const TICK = { fill: t.text3, fontSize: 11, fontFamily: FONT }
+  const TOOLTIP = {
+    contentStyle: {
+      background: t.surface,
+      border: `1px solid ${t.line2}`,
+      borderRadius: 8,
+      boxShadow: t.shadow3 || 'none',
+      color: t.text,
+      fontSize: 12,
+      fontFamily: FONT,
+      padding: '8px 12px',
+    },
+    labelStyle: { color: t.text3, marginBottom: 4, fontSize: 11 },
+    itemStyle: { padding: '1px 0' },
+    cursor: { stroke: t.line2, strokeWidth: 1 },
+  }
+  return {
+    SERIES,
+    /** categorical order for multi-series / multi-route colouring — accent first */
+    CATEGORICAL: [t.accent, t.violet, t.info, t.warn, t.danger, t.success, t.text3],
+    RISK: { high: t.danger, medium: t.warn, low: t.success },
+    GRID: { stroke: t.grid, strokeDasharray: '0' },
+    AXIS: { tick: TICK, axisLine: { stroke: t.line2 }, tickLine: false },
+    axisTick: (extra = {}) => ({ ...TICK, ...extra }),
+    TOOLTIP,
+    BAR_TOOLTIP: { ...TOOLTIP, cursor: { fill: t.accentSoft } },
+    LEGEND: { wrapperStyle: { fontSize: 12, color: t.text2, paddingTop: 6, fontFamily: FONT }, iconType: 'plainline', iconSize: 14 },
+    REF_LINE: t.text4,
+  }
 }
 
-export const GRID = { stroke: 'rgba(148, 197, 230, 0.09)', strokeDasharray: '2 5' }
-
-const TICK = { fill: SERIES.muted, fontSize: 11, fontFamily: 'Inter, system-ui, sans-serif' }
-export const AXIS = {
-  tick: TICK,
-  axisLine: { stroke: 'rgba(148, 197, 230, 0.16)' },
-  tickLine: false,
+export function useChartTheme() {
+  const { tokens } = useTheme()
+  return useMemo(() => buildChartTheme(tokens), [tokens])
 }
-export const axisTick = (extra = {}) => ({ ...TICK, ...extra })
-
-export const TOOLTIP = {
-  contentStyle: {
-    background: 'rgba(6, 22, 38, 0.94)',
-    border: '1px solid rgba(34, 211, 238, 0.25)',
-    borderRadius: 12,
-    boxShadow: '0 16px 40px -12px rgba(0,0,0,.8), 0 0 24px -10px rgba(34,211,238,.4)',
-    color: SERIES.text,
-    fontSize: 12,
-    padding: '8px 12px',
-  },
-  labelStyle: { color: SERIES.muted, marginBottom: 4, fontSize: 11 },
-  itemStyle: { padding: '1px 0' },
-  cursor: { stroke: 'rgba(34, 211, 238, 0.35)', strokeWidth: 1, strokeDasharray: '3 3' },
-}
-/** Tooltip props for bar charts (filled hover band instead of a line). */
-export const BAR_TOOLTIP = { ...TOOLTIP, cursor: { fill: 'rgba(34, 211, 238, 0.06)' } }
-
-export const LEGEND = { wrapperStyle: { fontSize: 12, color: SERIES.muted, paddingTop: 6 }, iconType: 'plainline', iconSize: 14 }
-
-export const REF_LINE = 'rgba(148, 197, 230, 0.35)'

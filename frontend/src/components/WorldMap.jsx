@@ -2,8 +2,9 @@ import { MapContainer, TileLayer, CircleMarker, Marker, Tooltip, Popup, Polyline
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { RISK_COLORS, fmt, fmtDate, unwrapPath, STATUS_LABELS } from '../utils'
+import { fmt, fmtDate, unwrapPath, STATUS_LABELS } from '../utils'
 import { vesselMarkerSvg } from './Ships'
+import { useTheme } from '../ThemeContext'
 
 // Fix Leaflet's default marker icon paths under bundlers (we mostly use CircleMarkers, but keep this safe).
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
@@ -12,18 +13,30 @@ import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 delete L.Icon.Default.prototype._getIconUrl
 L.Icon.Default.mergeOptions({ iconRetinaUrl: markerIcon2x, iconUrl: markerIcon, shadowUrl: markerShadow })
 
-// Esri World Dark Gray Canvas — keyless dark basemap (CARTO's public tiles now return "API key required").
-export const TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+// Esri World Light / Dark Gray Canvas — keyless basemaps (CARTO's public tiles now return "API key required").
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas'
+export const TILE_URLS = {
+  light: `${ESRI}/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+  dark: `${ESRI}/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+}
+export const TILE_URL = TILE_URLS.dark
 export const ATTRIB = 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
 export const TILE_PROPS = { url: TILE_URL, attribution: ATTRIB, maxZoom: 16 }
 
-// Sleek top-down hull markers with a soft halo and a little V wake whose length follows the vessel's
-// reported speed, coloured by delay risk. Heading is applied imperatively (so it can turn smoothly),
-// which keeps the icon cache tiny: colour × selected × speed bucket.
+/** Basemap that follows the light/dark theme. */
+export function ThemedTiles() {
+  const { scheme } = useTheme()
+  const url = TILE_URLS[scheme] || TILE_URLS.light
+  return <TileLayer key={url} url={url} attribution={ATTRIB} maxZoom={16} />
+}
+
+// Flat top-down hull markers with a little V wake whose length follows the vessel's reported speed,
+// coloured by delay risk. Heading is applied imperatively (so it can turn smoothly), which keeps the
+// icon cache tiny: colour × outline × selected × speed bucket. Wake colour comes from CSS (--map-wake).
 const iconCache = new Map()
-function shipIcon(color, selected, speedKn) {
+function shipIcon(color, selected, speedKn, stroke) {
   const kn = Math.max(0, Math.min(24, Math.round((Number(speedKn) || 0) / 3) * 3))
-  const key = `${color}|${selected ? 1 : 0}|${kn}`
+  const key = `${color}|${stroke}|${selected ? 1 : 0}|${kn}`
   let icon = iconCache.get(key)
   if (!icon) {
     const size = selected ? 32 : 24
@@ -31,12 +44,12 @@ function shipIcon(color, selected, speedKn) {
     const half = Math.round(len * 0.36)
     const wake = len
       ? `<svg class="ship-wake" width="${half * 2 + 2}" height="${len}" viewBox="0 0 ${half * 2 + 2} ${len}" style="top:${Math.round(size * 0.86)}px;margin-left:${-(half + 1)}px">`
-        + `<path d="M${half + 1} 0 L1 ${len} M${half + 1} 0 L${half * 2 + 1} ${len}" stroke="rgba(224,251,255,.55)" stroke-width="1" fill="none" stroke-linecap="round" stroke-dasharray="3 2.5" class="ship-wake-arms"/>`
-        + `<path d="M${half + 1} 0 V${Math.round(len * 0.7)}" stroke="rgba(224,251,255,.7)" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`
+        + `<path d="M${half + 1} 0 L1 ${len} M${half + 1} 0 L${half * 2 + 1} ${len}" stroke-width="1" fill="none" stroke-linecap="round" stroke-dasharray="3 2.5" class="ship-wake-arms"/>`
+        + `<path d="M${half + 1} 0 V${Math.round(len * 0.7)}" stroke-width="1.6" fill="none" stroke-linecap="round" class="ship-wake-core"/></svg>`
       : ''
     icon = L.divIcon({
       className: `ship-marker${selected ? ' ship-marker-sel' : ''}`,
-      html: `<div class="ship-marker-inner" style="--c:${color}">${wake}<span class="ship-halo"></span>${vesselMarkerSvg(color, size)}</div>`,
+      html: `<div class="ship-marker-inner" style="--c:${color}">${wake}<span class="ship-halo"></span>${vesselMarkerSvg(color, size, stroke)}</div>`,
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
       popupAnchor: [0, -size / 2],
@@ -186,9 +199,11 @@ class Glide {
 
 function VesselMarker({ v, selected, onVesselClick, glide }) {
   const ref = useRef(null)
+  const { tokens } = useTheme()
   const [pos0] = useState(() => [v.lat, v.lon]) // stable: Leaflet must not snap; the glide moves it
-  const color = RISK_COLORS[v.delay_risk] || '#22D3EE'
-  const icon = shipIcon(color, selected, v.speed_kn)
+  const risk = { high: tokens.danger, medium: tokens.warn, low: tokens.success }
+  const color = risk[v.delay_risk] || tokens.accent
+  const icon = shipIcon(color, selected, v.speed_kn, tokens.markerStroke)
 
   // Leaflet rebuilds the icon element when it changes (select / speed bucket) — re-apply the heading.
   // Child (Marker) effects run first, so the new element already exists here.
@@ -254,27 +269,20 @@ export default function WorldMap({
   ports = [], vessels = [], routes = [], selectedVesselId, onVesselClick,
   height = 440, fitTo, center = [20, 40], zoom = 2, showPorts = true, highlightPorts = [],
 }) {
+  const { tokens } = useTheme()
   const unwrapped = routes.map((r) => ({ ...r, path: unwrapPath(r.path) }))
   return (
     <MapContainer
       center={center} zoom={zoom} minZoom={2} worldCopyJump
       className="map" style={{ height }} scrollWheelZoom
     >
-      <TileLayer {...TILE_PROPS} />
+      <ThemedTiles />
 
-      {/* soft glow underlay, same hue as the route */}
-      {unwrapped.map((r, i) => (
-        <Polyline
-          key={`rg-${i}-${r.path.length}`}
-          positions={r.path} interactive={false}
-          pathOptions={{ color: r.color || '#22D3EE', weight: (r.weight || 2.5) * 4, opacity: (r.opacity ?? 0.9) * 0.14, lineCap: 'round', lineJoin: 'round' }}
-        />
-      ))}
       {unwrapped.map((r, i) => (
         <Polyline
           key={`r-${i}-${r.path.length}`}
           positions={r.path}
-          pathOptions={{ color: r.color || '#22D3EE', weight: r.weight || 2.5, opacity: r.opacity ?? 0.9, dashArray: r.dash, lineCap: 'round' }}
+          pathOptions={{ color: r.color || tokens.accent, weight: r.weight || 2.5, opacity: r.opacity ?? 0.9, dashArray: r.dash, lineCap: 'round', lineJoin: 'round' }}
           eventHandlers={r.onClick ? { click: r.onClick } : undefined}
         >
           {r.label && <Tooltip sticky>{r.label}</Tooltip>}
@@ -290,8 +298,8 @@ export default function WorldMap({
             center={[p.lat, p.lon]}
             radius={hl ? 7 : 2.5 + c * 6}
             pathOptions={hl
-              ? { color: '#A7F3D0', weight: 1.5, fillColor: '#2DD4BF', fillOpacity: 0.95, className: 'port-dot-hl' }
-              : { color: '#67E8F9', weight: 0.8, opacity: 0.55, fillColor: '#22D3EE', fillOpacity: 0.18 + c * 0.35, className: 'port-dot' }}
+              ? { color: tokens.markerStroke, weight: 2, opacity: 1, fillColor: tokens.accent, fillOpacity: 1, className: 'port-dot-hl' }
+              : { color: tokens.accent, weight: 1, opacity: 0.7, fillColor: tokens.accent, fillOpacity: 0.15 + c * 0.35, className: 'port-dot' }}
           >
             <Tooltip direction="top">
               <b>{p.name}</b> ({p.code})<br />

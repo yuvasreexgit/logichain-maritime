@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ShieldCheck, ShieldAlert, History, Send, ArrowRightLeft, Thermometer, FileText, Copy } from 'lucide-react'
 import { ComposedChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts'
-import { GRID, AXIS, TOOLTIP, SERIES, axisTick } from '../chartTheme'
+import { useChartTheme } from '../chartTheme'
 import api from '../api'
 import { useAuth } from '../auth'
 import { useFetch, fmt, fmtDate, shortHash, STATUS_LABELS, SHIPMENT_STATUSES } from '../utils'
@@ -35,6 +35,7 @@ export default function ShipmentDetail() {
   const [vBusy, setVBusy] = useState(false)
   const [vErr, setVErr] = useState(null)
   const [stampN, setStampN] = useState(0) // re-keys the stamp so every verification thumps anew
+  const { GRID, AXIS, TOOLTIP, SERIES, axisTick } = useChartTheme()
 
   const orgs = useFetch('/organisations')
   const [tampered, setTampered] = useState(false)
@@ -139,7 +140,7 @@ export default function ShipmentDetail() {
             <div className="ebl-grid">
               <div><div className="k">Shipper</div><div className="v">{s.shipper}</div></div>
               <div><div className="k">Consignee</div><div className="v">{s.consignee}</div></div>
-              <div><div className="k">Current title holder</div><div className="v" style={{ color: '#5EEAD4' }}>{s.current_holder}</div></div>
+              <div><div className="k">Current title holder</div><div className="v" style={{ color: 'var(--accent-text)', fontWeight: 600 }}>{s.current_holder}</div></div>
               <div><div className="k">Vessel</div><div className="v">{s.vessel_name || '—'}</div></div>
               <div><div className="k">Cargo</div><div className="v">{s.cargo} ({s.cargo_type})</div></div>
               <div><div className="k">Weight · TEU</div><div className="v">{fmt(s.weight_t, 1)} t · {s.teu}</div></div>
@@ -221,19 +222,13 @@ export default function ShipmentDetail() {
               {!temps.length ? <div className="faint small">No sensor readings yet.</div> : (
                 <ResponsiveContainer width="100%" height={260}>
                   <ComposedChart data={temps} margin={{ top: 8, right: 16, left: -14, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="temp-grad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor={SERIES.sky} stopOpacity={0.3} />
-                        <stop offset="1" stopColor={SERIES.sky} stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
                     <CartesianGrid {...GRID} />
                     <XAxis dataKey="label" {...AXIS} tick={axisTick({ fontSize: 10 })} minTickGap={40} />
                     <YAxis {...AXIS} axisLine={false} domain={['auto', 'auto']} unit="°" />
                     <Tooltip {...TOOLTIP} formatter={(v) => [`${fmt(v, 1)} °C`, 'Temperature']} />
-                    {s.temp_setpoint_c != null && <ReferenceLine y={s.temp_setpoint_c} stroke={SERIES.aqua} strokeDasharray="6 4" label={{ value: 'Setpoint', fontSize: 11, fill: SERIES.aqua, position: 'insideTopRight' }} />}
+                    {s.temp_setpoint_c != null && <ReferenceLine y={s.temp_setpoint_c} stroke={SERIES.muted} strokeDasharray="6 4" label={{ value: 'Setpoint', fontSize: 11, fill: SERIES.muted, position: 'insideTopRight' }} />}
                     {s.temp_setpoint_c != null && <ReferenceLine y={s.temp_setpoint_c + 3} stroke={SERIES.coral} strokeDasharray="2 4" label={{ value: 'Max +3°', fontSize: 10, fill: SERIES.coral, position: 'insideTopRight' }} />}
-                    <Area type="monotone" dataKey="temp_c" stroke={SERIES.sky} strokeWidth={2} fill="url(#temp-grad)" dot={false} />
+                    <Area type="monotone" dataKey="temp_c" stroke={SERIES.accent} strokeWidth={2} fill={SERIES.accent} fillOpacity={0.08} dot={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               )}
