@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import math
+import zlib
 from datetime import date, timedelta
 
 import numpy as np
@@ -152,7 +153,7 @@ LANES = [
 
 def lane_series(origin, destination, base, growth, weeks=156, end: date | None = None, seed=7):
     """Weekly TEU volumes with trend, peak season, CNY dip, Red-Sea shock and noise."""
-    rng = np.random.default_rng(abs(hash((origin, destination, seed))) % 2**32)
+    rng = np.random.default_rng(zlib.crc32(f"{origin}-{destination}-{seed}".encode()))  # stable across processes
     end = end or date.today()
     end = end - timedelta(days=end.weekday())  # Monday of current week
     start = end - timedelta(weeks=weeks - 1)

@@ -4,15 +4,17 @@
 
 Ocean freight moves ~80% of world trade, yet it still runs on paper Bills of Lading, opaque
 schedules (only ~50–65% of container vessels arrive on time) and reactive decision-making.
-LogiChain AI brings four capabilities together in one platform:
+LogiChain AI brings these capabilities together in one platform:
 
 | Module | What it does | Technique |
 |---|---|---|
 | **AI Delay & ETA prediction** | Predicts each vessel's arrival delay and explains *why* (weather, congestion, routing, season…) | XGBoost regressor + SHAP contributions |
 | **Voyage route optimization** | Generates real sea-lane alternatives (Suez vs Cape vs Panama), scores them on time, cost, CO₂ and risk; slow-steaming trade-off; multi-port rotation | `searoute` maritime network + Admiralty cubic fuel law + IMO CO₂ factor + Google OR-Tools (TSP) |
 | **Container demand forecasting** | Weekly TEU demand per trade lane with confidence bands and capacity recommendations | XGBoost on lag/seasonality features, recursive multi-step forecast |
+| **Container inventory & repositioning** | Empty-container stock per port and type (20′ dry, 40′ HC, 40′ reefer), safety stock at a 95% service level, shortage/surplus alerts, and the cheapest plan to move empties (or lease boxes) from surplus to deficit ports | Inventory theory (safety stock, reorder point) + min-cost transportation LP solved with Google OR-Tools (GLOP), compared against a greedy baseline |
 | **Blockchain eBL & traceability** | Electronic Bill of Lading as a token; tamper-evident custody trail; title transfer (shipper → bank → consignee); verification | Solidity smart contract on Ethereum (Hardhat), web3.py |
 | **Live operations dashboard** | Live vessel map, port congestion, alerts (delay, weather, reefer temperature excursions), KPIs | React, Leaflet, Recharts |
+| **Accounts & sign-in** | Email sign-up with roles, email/username login, Google sign-in | JWT, bcrypt, Google Identity Services (ID token verified server-side) |
 
 ---
 
@@ -67,6 +69,23 @@ http://localhost:5173. Or start them individually:
 
 **Demo logins** (password `logichain123` for all): `admin`, `shipper`, `carrier`, `port`, `consignee`.
 
+### Google sign-in (optional)
+1. In Google Cloud Console, open **APIs & Services → OAuth consent screen**. Choose *External*, add an app name and support email, and add yourself as a test user.
+2. Open **Credentials → Create credentials → OAuth client ID**, choose **Web application**, and add the authorized JavaScript origin `http://localhost:5173`. No redirect URI is needed.
+3. Copy the client ID (`xxxx.apps.googleusercontent.com`) and set it before starting the backend:
+   `set GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com` (cmd) or `$env:GOOGLE_CLIENT_ID="xxxx..."` (PowerShell).
+4. Restart the backend. The login page now shows Google's own *Continue with Google* button. First-time Google users join as *shipper*.
+
+Without a client ID, the Google button explains that it isn't configured yet. Facebook and Apple are shown as *coming soon*.
+
+### Tests
+```powershell
+cd backend
+.venv\Scripts\python -m pytest            # backend test suite (simulated chain, temporary DB)
+cd ..lockchain
+npx hardhat test                          # smart-contract tests
+```
+
 ### Manual setup
 ```powershell
 cd backend
@@ -91,7 +110,9 @@ SQLite is the default (zero setup). For PostgreSQL: `pip install psycopg2-binary
 
 ---
 
-## Demo script (for the viva, ~6 minutes)
+## Demo script (for the viva, ~7 minutes)
+
+0. **Login page**: sign in with a demo account chip, or show *Create account*.
 
 1. **Dashboard**: 14 vessels moving live on real shipping lanes, port congestion, KPIs, alerts (a reefer temperature
    excursion, delay-risk vessels, congested ports).
@@ -103,11 +124,12 @@ SQLite is the default (zero setup). For PostgreSQL: `pip install psycopg2-binary
    Cape. Switch the objective to *Cost* or *CO₂*, and tick *Avoid Red Sea*. Show the slow-steaming chart (16 → 14 knots ≈ 20%+ less fuel per voyage, cubic law).
    Then the *Multi-stop planner*: OR-Tools finds the shortest port rotation.
 5. **Demand Forecast**: Shanghai → Rotterdam, showing the post-peak softening and the Chinese New Year dip, with MAPE ~3–5%.
-6. **Shipments (eBL)**: log in as `shipper`, create a shipment (mints eBL token), record *Gate In*, transfer title to
+6. **Container Inventory**: show ports in shortage (e.g. Mundra) and surplus (Rotterdam, LA). Run the repositioning optimizer for 40′ HC: OR-Tools moves empties to where they're needed and leases boxes where that's cheaper, beating the greedy baseline on both cost and CO₂. As `admin`/`carrier`, *Execute plan* and the shortages disappear.
+7. **Shipments (eBL)**: log in as `shipper`, create a shipment (mints eBL token), record *Gate In*, transfer title to
    *HDFC Bank Trade Finance* (trade finance), then log in as `carrier` and try to transfer (blocked by the smart contract).
-7. **Tamper detection**: log in as `admin`, open a shipment, click *Simulate DB tampering* (changes the weight directly in
+8. **Tamper detection**: log in as `admin`, open a shipment, click *Simulate DB tampering* (changes the weight directly in
    the database), then *Verify on blockchain* turns **red**. *Restore* turns it green again.
-8. **Blockchain Ledger**: every MINT / EVENT / TRANSFER with tx hash and block number.
+9. **Blockchain Ledger**: every MINT / EVENT / TRANSFER with tx hash and block number.
 
 ---
 
@@ -118,11 +140,14 @@ logichain-maritime/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py              FastAPI app, startup (train → seed → anchor on chain)
-│   │   ├── routers/api.py       all REST endpoints (docs/API.md)
+│   │   ├── routers/api.py       core REST endpoints (docs/API.md)
+│   │   ├── routers/auth_ext.py  sign-up, Google sign-in
+│   │   ├── routers/inventory.py inventory & repositioning endpoints
 │   │   ├── services/
 │   │   │   ├── routing.py       sea-lane routes, fuel/CO₂/cost model, OR-Tools rotation
 │   │   │   ├── eta_model.py     XGBoost delay prediction + SHAP explanations
 │   │   │   ├── demand.py        TEU demand forecasting
+│   │   │   ├── inventory.py     empty-container stock, safety stock, OR-Tools repositioning
 │   │   │   ├── fleet.py         live vessel simulator (AIS stand-in), weather, congestion
 │   │   │   ├── ledger.py        blockchain bridge (Ethereum + simulated), hashing
 │   │   │   └── shipments.py     eBL business logic + verification
@@ -133,6 +158,7 @@ logichain-maritime/
 │       ├── synth.py             training-data generators (delay drivers, lane demand)
 │       ├── train_eta.py         model training + evaluation
 │       └── models/              trained model + metrics
+│   └── tests/                   pytest suite
 ├── blockchain/
 │   ├── contracts/EBLRegistry.sol
 │   ├── test/EBLRegistry.test.js

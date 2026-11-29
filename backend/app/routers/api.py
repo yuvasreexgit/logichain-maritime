@@ -238,7 +238,17 @@ def tamper(sid: int, db: Session = Depends(get_db), user: User = Depends(require
 @router.post("/demo/restore/{sid}", tags=["demo"])
 def restore(sid: int, db: Session = Depends(get_db), user: User = Depends(require_roles("admin"))):
     s = _get_ship(db, sid)
-    s.weight_t = round(s.weight_t / 0.8, 1)
+    # Tampering rounded the weight, so x/0.8 is not an exact inverse. Recover the original by searching the
+    # values around it for the one whose Keccak hash matches the fingerprint anchored on-chain.
+    guess = s.weight_t / 0.8
+    s.weight_t = round(guess, 1)
+    for step in range(-100, 101):
+        cand = round(guess + step / 1000, 3)
+        s.weight_t = cand
+        if ledger.document_hash(s) == s.doc_hash:
+            break
+    else:
+        s.weight_t = round(guess, 1)
     db.commit()
     return {"restored": True, "field": "weight_t", "new_value": s.weight_t, "valid": svc.verify(db, s)["valid"]}
 

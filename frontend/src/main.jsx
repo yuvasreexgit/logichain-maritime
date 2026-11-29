@@ -13,6 +13,7 @@ import Predict from './pages/Predict'
 import RoutesPage from './pages/RoutesPage'
 import Forecast from './pages/Forecast'
 import Ledger from './pages/Ledger'
+import Inventory from './pages/Inventory'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -28,6 +29,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="predict" element={<Predict />} />
             <Route path="routes" element={<RoutesPage />} />
             <Route path="forecast" element={<Forecast />} />
+            <Route path="inventory" element={<Inventory />} />
             <Route path="ledger" element={<Ledger />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

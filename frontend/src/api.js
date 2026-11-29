@@ -38,7 +38,7 @@ api.interceptors.response.use(
   (error) => {
     const status = error?.response?.status
     const method = (error?.config?.method || 'get').toLowerCase()
-    if (status === 401 && method !== 'get' && !String(error?.config?.url).includes('/auth/login')) {
+    if (status === 401 && method !== 'get' && !String(error?.config?.url).includes('/auth/')) {
       clearSession()
       const here = window.location.pathname
       window.location.href = `/login?next=${encodeURIComponent(here)}`

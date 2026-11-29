@@ -1,26 +1,28 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Anchor, LayoutDashboard, Ship, FileText, Clock, Route, TrendingUp, Blocks, LogOut, LogIn,
+  LayoutDashboard, Ship, FileText, Clock, Route, TrendingUp, Boxes, Blocks, LogOut, LogIn,
 } from 'lucide-react'
 import { useAuth } from '../auth'
+import { ShipLogo, Sailboat, WaveLayer, ContainerShip } from './Ships'
 
 const NAV = [
   { section: 'Overview' },
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/fleet', label: 'Fleet Tracking', icon: Ship },
-  { to: '/shipments', label: 'Shipments (eBL)', icon: FileText },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, tone: 'sky' },
+  { to: '/fleet', label: 'Fleet Tracking', icon: Ship, tone: 'teal' },
+  { to: '/shipments', label: 'Shipments (eBL)', icon: FileText, tone: 'coral' },
   { section: 'AI & Optimization' },
-  { to: '/predict', label: 'Delay Predictor', icon: Clock },
-  { to: '/routes', label: 'Route Optimizer', icon: Route },
-  { to: '/forecast', label: 'Demand Forecast', icon: TrendingUp },
+  { to: '/predict', label: 'Delay Predictor', icon: Clock, tone: 'sun' },
+  { to: '/routes', label: 'Route Optimizer', icon: Route, tone: 'teal' },
+  { to: '/forecast', label: 'Demand Forecast', icon: TrendingUp, tone: 'sky' },
+  { to: '/inventory', label: 'Inventory', icon: Boxes, tone: 'sun' },
   { section: 'Trust Layer' },
-  { to: '/ledger', label: 'Blockchain Ledger', icon: Blocks },
+  { to: '/ledger', label: 'Blockchain Ledger', icon: Blocks, tone: 'lilac' },
 ]
 
 const TITLES = {
   '/': 'Operations Dashboard', '/fleet': 'Fleet Tracking', '/shipments': 'Shipments & Electronic Bills of Lading',
   '/predict': 'AI Delay & ETA Predictor', '/routes': 'Voyage Route Optimizer', '/forecast': 'Container Demand Forecast',
-  '/ledger': 'Blockchain Ledger',
+  '/inventory': 'Container Inventory', '/ledger': 'Blockchain Ledger',
 }
 
 export default function Layout() {
@@ -34,7 +36,7 @@ export default function Layout() {
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-logo"><Anchor size={22} /></div>
+          <div className="brand-logo"><ShipLogo size={42} /></div>
           <div className="brand-text">
             <div className="brand-name">LogiChain AI</div>
             <div className="brand-sub">Maritime Edition</div>
@@ -46,17 +48,25 @@ export default function Layout() {
               ? <div key={i} className="nav-section">{n.section}</div>
               : (
                 <NavLink key={n.to} to={n.to} end={n.end} title={n.label}>
-                  <n.icon size={18} /><span>{n.label}</span>
+                  <span className={`nav-ico tone-${n.tone}`}><n.icon size={17} /></span><span>{n.label}</span>
                 </NavLink>
               )
           )}
         </nav>
+        <div className="sidebar-sea" aria-hidden="true">
+          <Sailboat className="sidebar-boat ill-bob" />
+          <WaveLayer color="#176b93" height={34} amp={10} wl={240} speed={18} />
+          <WaveLayer color="#18808f" height={24} amp={8} wl={360} speed={12} reverse />
+        </div>
         <div className="sidebar-foot">AI · Blockchain · Predictive Analytics<br />for ocean freight</div>
       </aside>
 
       <div className="main">
         <header className="topbar">
-          <div className="topbar-title">{title}</div>
+          <div className="topbar-title">
+            <span className="topbar-ship" aria-hidden="true"><ContainerShip className="ill-bob" /></span>
+            {title}
+          </div>
           <div className="topbar-right">
             {user ? (
               <>
@@ -68,7 +78,7 @@ export default function Layout() {
                   </div>
                 </div>
                 <button className="btn btn-ghost btn-sm" onClick={() => { logout(); navigate('/') }}>
-                  <LogOut size={15} /> Logout
+                  <LogOut size={15} /> <span className="hide-sm">Logout</span>
                 </button>
               </>
             ) : (

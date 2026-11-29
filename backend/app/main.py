@@ -9,6 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import CORS_ORIGINS
 from .db import Base, SessionLocal, engine
 from .routers.api import router
+from .routers.auth_ext import router as auth_router
+from .routers.inventory import router as inventory_router
 from .seed import seed
 from .services import demand, eta_model, ledger, routing
 
@@ -50,6 +52,8 @@ app = FastAPI(
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 app.include_router(router)
+app.include_router(auth_router)
+app.include_router(inventory_router)
 
 
 @app.get("/api/health", tags=["meta"])

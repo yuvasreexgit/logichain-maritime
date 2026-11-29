@@ -125,3 +125,31 @@ class LedgerTx(Base):
     contract: Mapped[str | None] = mapped_column(String(66), nullable=True)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     is_seed: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+# --------------------------------------------------------------------------- equipment inventory
+class ContainerStock(Base):
+    """Empty containers on hand per port and equipment type (TEU)."""
+    __tablename__ = "container_stock"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    port_code: Mapped[str] = mapped_column(String(5), index=True)
+    equipment_type: Mapped[str] = mapped_column(String(5))  # 20DC | 40HC | 40RF
+    on_hand: Mapped[int] = mapped_column(Integer)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class EquipmentMove(Base):
+    """An empty-container repositioning move (or a short-term lease when from_port == 'LEASE')."""
+    __tablename__ = "equipment_moves"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    plan_id: Mapped[str] = mapped_column(String(20), index=True)
+    from_port: Mapped[str] = mapped_column(String(10))
+    to_port: Mapped[str] = mapped_column(String(5))
+    equipment_type: Mapped[str] = mapped_column(String(5))
+    qty: Mapped[int] = mapped_column(Integer)  # TEU
+    distance_nm: Mapped[float] = mapped_column(Float, default=0.0)
+    cost_usd: Mapped[float] = mapped_column(Float)
+    co2_t: Mapped[float] = mapped_column(Float, default=0.0)
+    status: Mapped[str] = mapped_column(String(10), default="planned")  # planned | executed
+    created_by: Mapped[str] = mapped_column(String(50))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

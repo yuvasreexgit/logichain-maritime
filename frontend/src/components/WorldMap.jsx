@@ -1,8 +1,9 @@
-import { MapContainer, TileLayer, CircleMarker, Tooltip, Popup, Polyline, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker, Marker, Tooltip, Popup, Polyline, useMap } from 'react-leaflet'
 import { useEffect } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { RISK_COLORS, fmt, fmtDate, unwrapPath, STATUS_LABELS } from '../utils'
+import { vesselMarkerSvg } from './Ships'
 
 // Fix Leaflet's default marker icon paths under bundlers (we mostly use CircleMarkers, but keep this safe).
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
@@ -14,6 +15,27 @@ L.Icon.Default.mergeOptions({ iconRetinaUrl: markerIcon2x, iconUrl: markerIcon, 
 // Esri World Light Gray Canvas — clean, keyless basemap (CARTO tiles now require an API key).
 const TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'
 const ATTRIB = 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
+
+// Cute top-down ship markers, rotated to the vessel's heading and coloured by delay risk.
+// Icons are cached so the 10 s refresh doesn't rebuild DOM for unchanged vessels.
+const iconCache = new Map()
+function shipIcon(color, heading, selected) {
+  const hdg = Number.isFinite(Number(heading)) ? Math.round(Number(heading) / 5) * 5 : 0
+  const key = `${color}|${hdg}|${selected ? 1 : 0}`
+  let icon = iconCache.get(key)
+  if (!icon) {
+    const size = selected ? 34 : 26
+    icon = L.divIcon({
+      className: `ship-marker${selected ? ' ship-marker-sel' : ''}`,
+      html: `<div class="ship-marker-inner" style="transform: rotate(${hdg}deg)">${vesselMarkerSvg(color, size)}</div>`,
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
+      popupAnchor: [0, -size / 2],
+    })
+    iconCache.set(key, icon)
+  }
+  return icon
+}
 
 function FitBounds({ paths }) {
   const map = useMap()
@@ -79,11 +101,11 @@ export default function WorldMap({
         const sel = v.id === selectedVesselId
         const color = RISK_COLORS[v.delay_risk] || '#0ea5e9'
         return (
-          <CircleMarker
+          <Marker
             key={v.id}
-            center={[v.lat, v.lon]}
-            radius={sel ? 10 : 7}
-            pathOptions={{ color: sel ? '#0a1f3a' : '#ffffff', weight: sel ? 3 : 2, fillColor: color, fillOpacity: 1 }}
+            position={[v.lat, v.lon]}
+            icon={shipIcon(color, v.heading, sel)}
+            zIndexOffset={sel ? 1000 : 0}
             eventHandlers={onVesselClick ? { click: () => onVesselClick(v) } : undefined}
           >
             <Popup>
@@ -93,7 +115,7 @@ export default function WorldMap({
               ETA (pred.): {fmtDate(v.eta_predicted)}<br />
               Predicted delay: <b style={{ color }}>{fmt(v.predicted_delay_h, 1)} h</b>
             </Popup>
-          </CircleMarker>
+          </Marker>
         )
       })}
 

@@ -1,6 +1,7 @@
 import { WifiOff, AlertTriangle, X, Inbox } from 'lucide-react'
 import { isOffline, errorMessage } from '../api'
 import { STATUS_LABELS } from '../utils'
+import { BobbingShip } from './Ships'
 
 export function ErrorBanner({ error, onRetry }) {
   if (!error) return null
@@ -26,11 +27,19 @@ export function ErrorBanner({ error, onRetry }) {
 }
 
 export function Loading({ label = 'Loading…' }) {
-  return <div className="loading"><span className="spinner" /> {label}</div>
+  return <div className="loading" role="status"><BobbingShip size={58} /><span>{label}</span></div>
 }
 
 export function Empty({ icon: Icon = Inbox, children }) {
-  return <div className="empty"><Icon size={34} /><div>{children}</div></div>
+  return (
+    <div className="empty">
+      <div className="empty-ico"><Icon size={26} /></div>
+      <div>{children}</div>
+      <svg className="empty-wave" viewBox="0 0 120 10" aria-hidden="true">
+        <path d="M0 5 q7.5 -4 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
+      </svg>
+    </div>
+  )
 }
 
 export function Card({ title, icon: Icon, actions, children, className = '', bodyClass = 'card-body', noBody }) {
