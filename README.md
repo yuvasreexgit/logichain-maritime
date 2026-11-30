@@ -123,7 +123,7 @@ SQLite is the default (zero setup). For PostgreSQL: `pip install psycopg2-binary
 4. **Route Optimizer**: Shanghai → Rotterdam. Suez is shortest, but with the Red Sea risk the balanced objective picks the
    Cape. Switch the objective to *Cost* or *CO₂*, and tick *Avoid Red Sea*. Show the slow-steaming chart (16 → 14 knots ≈ 20%+ less fuel per voyage, cubic law).
    Then the *Multi-stop planner*: OR-Tools finds the shortest port rotation.
-5. **Demand Forecast**: Shanghai → Rotterdam, showing the post-peak softening and the Chinese New Year dip, with MAPE ~3–5%.
+5. **Demand Forecast**: Shanghai → Rotterdam, showing the post-peak softening and the Chinese New Year dip, with MAPE about 4–8% (4.8% average across seven lanes).
 6. **Container Inventory**: show ports in shortage (e.g. Mundra) and surplus (Rotterdam, LA). Run the repositioning optimizer for 40′ HC: OR-Tools moves empties to where they're needed and leases boxes where that's cheaper, beating the greedy baseline on both cost and CO₂. As `admin`/`carrier`, *Execute plan* and the shortages disappear.
 7. **Shipments (eBL)**: log in as `shipper`, create a shipment (mints eBL token), record *Gate In*, transfer title to
    *Meridian Trade Bank* (trade finance), then log in as `carrier` and try to transfer (blocked by the smart contract).
