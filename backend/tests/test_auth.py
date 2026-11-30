@@ -4,8 +4,8 @@ import pytest
 from tests.conftest import DEMO_PASSWORD, ROLES, shipment_payload
 
 EXPECTED_ORG = {
-    "admin": "LogiChain Ops", "shipper": "Tata Exports Ltd", "carrier": "Oceanic Lines",
-    "port": "JNPT Terminal Authority", "consignee": "Rotterdam Imports BV",
+    "admin": "LogiChain Ops", "shipper": "Konkan Exports Ltd", "carrier": "Oceanic Lines",
+    "port": "Western Gateway Terminals", "consignee": "Maasvlakte Imports BV",
 }
 
 
@@ -74,7 +74,7 @@ def test_me_token_signed_with_other_secret_401(client):
 @pytest.mark.parametrize("path,body", [
     ("/api/shipments", shipment_payload()),
     ("/api/shipments/1/events", {"event_type": "gate_in", "location": "Somewhere"}),
-    ("/api/shipments/1/transfer", {"to_holder": "HDFC Bank Trade Finance"}),
+    ("/api/shipments/1/transfer", {"to_holder": "Meridian Trade Bank"}),
     ("/api/demo/tamper/1", None),
     ("/api/demo/restore/1", None),
 ])
@@ -101,6 +101,6 @@ def test_organisations_list(client):
     orgs = r.json()
     names = {o["name"] for o in orgs}
     assert set(EXPECTED_ORG.values()) <= names
-    assert "HDFC Bank Trade Finance" in names
+    assert "Meridian Trade Bank" in names
     wallets = [o["wallet"] for o in orgs]
     assert len(set(wallets)) == len(wallets), "each organisation must have a distinct wallet"

@@ -12,7 +12,7 @@ HASH_RE = re.compile(r"^0x[0-9a-f]{64}$")
 
 def _doc(**kw):
     base = dict(ebl_number="LCAI-EBL-2026-0001", container_no="MSCU1234567", cargo="Rice", cargo_type="dry",
-                weight_t=21.0, teu=1, shipper="Tata Exports Ltd", consignee="Rotterdam Imports BV",
+                weight_t=21.0, teu=1, shipper="Konkan Exports Ltd", consignee="Maasvlakte Imports BV",
                 origin="INNSA", destination="NLRTM", vessel_id=1, temp_setpoint_c=None)
     base.update(kw)
     return SimpleNamespace(**base)
@@ -82,7 +82,7 @@ def test_as_utc_and_iso():
 
 
 def test_wallet_for_org():
-    known = ledger.wallet_for_org("Tata Exports Ltd")
+    known = ledger.wallet_for_org("Konkan Exports Ltd")
     assert known.startswith("0x") and len(known) == 42
     unknown = ledger.wallet_for_org("Unregistered Trader Pvt Ltd")
     assert unknown == ledger.wallet_for_org("Unregistered Trader Pvt Ltd")  # deterministic

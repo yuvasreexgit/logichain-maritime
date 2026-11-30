@@ -22,9 +22,9 @@ CARGO = [
     ("Specialty Chemicals (IMO 3)", "hazardous", 18.0, None), ("Coffee Beans", "dry", 19.5, None),
     ("Steel Coils", "dry", 24.0, None), ("Textiles & Garments", "dry", 7.5, None), ("Bananas", "reefer", 20.5, 13.5),
 ]
-CONSIGNEES = ["Rotterdam Imports BV", "Hamburg Food Distributors GmbH", "Pacific Retail Group Inc",
+CONSIGNEES = ["Maasvlakte Imports BV", "Hamburg Food Distributors GmbH", "Pacific Retail Group Inc",
               "Global Commodities Trading SA", "Shenzhen Electronics Co"]
-SHIPPERS = ["Tata Exports Ltd", "Tata Exports Ltd", "Shenzhen Electronics Co", "Global Commodities Trading SA"]
+SHIPPERS = ["Konkan Exports Ltd", "Konkan Exports Ltd", "Shenzhen Electronics Co", "Global Commodities Trading SA"]
 PREFIX = ["MSCU", "MAEU", "CMAU", "HLXU", "ONEU", "OOLU", "EGLV", "TGHU"]
 
 
@@ -59,7 +59,7 @@ def seed(db: Session):
             cargo, ctype, wpt, setp = rnd.choice([c for c in CARGO if (c[1] == "reefer") == (v.type == "reefer")]
                                                  if v.type == "reefer" else CARGO)
             teu = rnd.choice([1, 1, 2, 2, 4])
-            shipper = rnd.choice(SHIPPERS) if o not in ("INNSA", "INMUN", "INMAA") else "Tata Exports Ltd"
+            shipper = rnd.choice(SHIPPERS) if o not in ("INNSA", "INMUN", "INMAA") else "Konkan Exports Ltd"
             consignee = rnd.choice(CONSIGNEES)
             created = departed - timedelta(days=rnd.uniform(4, 9))
             s = svc.create_shipment(
@@ -67,7 +67,7 @@ def seed(db: Session):
                 cargo_type=ctype, weight_t=round(wpt * teu * rnd.uniform(0.85, 1.0), 1), teu=teu, consignee=consignee,
                 vessel_id=v.id, origin=o, destination=d, temp_setpoint_c=setp, created_at=created, anchor=False)
             on, dn = PORT_INDEX[o][1], PORT_INDEX[d][1]
-            timeline = [("gate_in", on, "JNPT Terminal Authority" if o == "INNSA" else "Oceanic Lines",
+            timeline = [("gate_in", on, "Western Gateway Terminals" if o == "INNSA" else "Oceanic Lines",
                          "Container gated in, VGM verified", created + timedelta(days=1.5)),
                         ("loaded", on, "Oceanic Lines", f"Loaded on {v.name}", departed - timedelta(hours=10)),
                         ("in_transit", on, "Oceanic Lines", f"{v.name} departed {on}", departed)]
@@ -78,7 +78,7 @@ def seed(db: Session):
                 if ts < now:
                     svc.add_event(db, s, event_type=et, location=loc, actor=actor, notes=note, timestamp=ts, anchor=False)
             if rnd.random() < 0.45:
-                svc.transfer_title(db, s, to_holder="HDFC Bank Trade Finance", actor=shipper,
+                svc.transfer_title(db, s, to_holder="Meridian Trade Bank", actor=shipper,
                                    timestamp=departed + timedelta(hours=8), anchor=False)
             if s.cargo_type == "reefer":
                 exc = excursions < 2 and v.type == "reefer" or (excursions == 0 and n > 6)

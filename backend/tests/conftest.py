@@ -95,7 +95,7 @@ def consignee_headers(tokens):
 def shipment_payload(**overrides) -> dict:
     body = {
         "container_no": "TSTU1234567", "cargo": "Test Cargo", "cargo_type": "dry", "weight_t": 20.0, "teu": 1,
-        "consignee": "Rotterdam Imports BV", "vessel_id": 1, "origin": "INNSA", "destination": "NLRTM",
+        "consignee": "Maasvlakte Imports BV", "vessel_id": 1, "origin": "INNSA", "destination": "NLRTM",
     }
     body.update(overrides)
     return body
@@ -103,7 +103,7 @@ def shipment_payload(**overrides) -> dict:
 
 @pytest.fixture
 def new_shipment(client, shipper_headers):
-    """Factory creating a fresh shipment as the demo shipper (Tata Exports Ltd)."""
+    """Factory creating a fresh shipment as the demo shipper (Konkan Exports Ltd)."""
     def make(**overrides) -> dict:
         r = client.post("/api/shipments", json=shipment_payload(**overrides), headers=shipper_headers)
         assert r.status_code == 200, r.text

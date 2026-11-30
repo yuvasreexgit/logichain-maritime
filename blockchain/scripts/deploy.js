@@ -6,11 +6,11 @@ const hre = require("hardhat");
 
 const ORGS = [
   // [hardhat account index, organisation]
-  [1, "Tata Exports Ltd"],
+  [1, "Konkan Exports Ltd"],
   [2, "Oceanic Lines"],
-  [3, "JNPT Terminal Authority"],
-  [4, "Rotterdam Imports BV"],
-  [5, "HDFC Bank Trade Finance"],
+  [3, "Western Gateway Terminals"],
+  [4, "Maasvlakte Imports BV"],
+  [5, "Meridian Trade Bank"],
   [6, "Global Commodities Trading SA"],
   [7, "Shenzhen Electronics Co"],
   [8, "Pacific Retail Group Inc"],

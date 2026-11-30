@@ -10,10 +10,10 @@ Demo users (password for all: `logichain123`):
 | username   | role      | organisation              |
 |------------|-----------|---------------------------|
 | admin      | admin     | LogiChain Ops             |
-| shipper    | shipper   | Tata Exports Ltd          |
+| shipper    | shipper   | Konkan Exports Ltd          |
 | carrier    | carrier   | Oceanic Lines             |
-| port       | port      | JNPT Terminal Authority   |
-| consignee  | consignee | Rotterdam Imports BV      |
+| port       | port      | Western Gateway Terminals   |
+| consignee  | consignee | Maasvlakte Imports BV      |
 
 Timestamps are ISO-8601 UTC strings. Coordinates are `[lat, lon]`.
 
@@ -65,7 +65,7 @@ Shipment object:
 ```json
 { "id": 1, "ebl_number": "LCAI-EBL-2026-0001", "token_id": 1, "container_no": "MSCU1234567",
   "cargo": "Basmati Rice", "cargo_type": "dry"|"reefer"|"hazardous", "weight_t": 22.5, "teu": 1,
-  "shipper": "Tata Exports Ltd", "consignee": "Rotterdam Imports BV", "current_holder": "Tata Exports Ltd",
+  "shipper": "Konkan Exports Ltd", "consignee": "Maasvlakte Imports BV", "current_holder": "Konkan Exports Ltd",
   "vessel_id": 1, "vessel_name": "MV Ocean Pioneer", "origin": "INNSA", "destination": "NLRTM",
   "status": "booked"|"gate_in"|"loaded"|"in_transit"|"transshipment"|"discharged"|"customs_cleared"|"delivered",
   "temp_setpoint_c": null | -18.0, "created_at": "...", "eta_predicted": "...",

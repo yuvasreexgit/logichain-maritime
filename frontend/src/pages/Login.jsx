@@ -11,10 +11,10 @@ import { useFetch, fmt } from '../utils'
 
 const DEMO = [
   { username: 'admin', role: 'Admin', org: 'LogiChain Ops' },
-  { username: 'shipper', role: 'Shipper', org: 'Tata Exports Ltd' },
+  { username: 'shipper', role: 'Shipper', org: 'Konkan Exports Ltd' },
   { username: 'carrier', role: 'Carrier', org: 'Oceanic Lines' },
-  { username: 'port', role: 'Port', org: 'JNPT Terminal Authority' },
-  { username: 'consignee', role: 'Consignee', org: 'Rotterdam Imports BV' },
+  { username: 'port', role: 'Port', org: 'Western Gateway Terminals' },
+  { username: 'consignee', role: 'Consignee', org: 'Maasvlakte Imports BV' },
 ]
 const DEMO_PASSWORD = 'logichain123'
 const ROLES = [

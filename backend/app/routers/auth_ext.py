@@ -28,7 +28,7 @@ account that signs on the organisation's behalf — a custodial model, documente
 
 Because title-transfer permissions are checked by organisation *name*, a self-registered user may
 not claim the name of an organisation that already exists (e.g. a seeded demo organisation) —
-otherwise anyone could sign up as "Rotterdam Imports BV" and move its Bills of Lading.
+otherwise anyone could sign up as "Maasvlakte Imports BV" and move its Bills of Lading.
 """
 from __future__ import annotations
 

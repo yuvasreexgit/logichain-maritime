@@ -25,8 +25,8 @@ def test_create_mints_ebl(new_shipment):
     assert m, s["ebl_number"]
     assert int(m.group(1)) == datetime.now(timezone.utc).year
     assert s["container_no"] == "TSTU7654321"  # normalised to upper case
-    assert s["shipper"] == "Tata Exports Ltd"
-    assert s["current_holder"] == "Tata Exports Ltd"
+    assert s["shipper"] == "Konkan Exports Ltd"
+    assert s["current_holder"] == "Konkan Exports Ltd"
     assert s["status"] == "booked"
     assert isinstance(s["token_id"], int) and s["token_id"] > 0
     assert HASH_RE.match(s["doc_hash"]) and HASH_RE.match(s["chain_tx"])
@@ -82,7 +82,7 @@ def test_add_events_updates_status_and_stays_valid(client, new_shipment, carrier
                      json={"event_type": "gate_in", "location": "Nhava Sheva (JNPT)", "notes": "VGM ok"})
     assert r1.status_code == 200, r1.text
     e = r1.json()
-    assert e["actor"] == "JNPT Terminal Authority"
+    assert e["actor"] == "Western Gateway Terminals"
     assert HASH_RE.match(e["data_hash"]) and HASH_RE.match(e["tx_hash"])
     assert e["timestamp"].endswith("Z")
     r2 = client.post(f"/api/shipments/{sid}/events", headers=carrier_headers,
@@ -120,29 +120,29 @@ def test_delivered_shipment_is_closed(client, new_shipment, carrier_headers, shi
     assert client.post(f"{url}/events", headers=carrier_headers,
                        json={"event_type": "discharged", "location": "Rotterdam"}).status_code == 400
     assert client.post(f"{url}/transfer", headers=shipper_headers,
-                       json={"to_holder": "HDFC Bank Trade Finance"}).status_code == 400
+                       json={"to_holder": "Meridian Trade Bank"}).status_code == 400
 
 
 def test_transfer_title_chain(client, new_shipment, shipper_headers, consignee_headers):
     s = new_shipment()
     url = f"/api/shipments/{s['id']}"
-    r = client.post(f"{url}/transfer", headers=shipper_headers, json={"to_holder": "Rotterdam Imports BV"})
+    r = client.post(f"{url}/transfer", headers=shipper_headers, json={"to_holder": "Maasvlakte Imports BV"})
     assert r.status_code == 200, r.text
     t = r.json()
-    assert t["from_holder"] == "Tata Exports Ltd" and t["to_holder"] == "Rotterdam Imports BV"
+    assert t["from_holder"] == "Konkan Exports Ltd" and t["to_holder"] == "Maasvlakte Imports BV"
     assert HASH_RE.match(t["tx_hash"])
 
     # The old holder can no longer transfer ...
-    r = client.post(f"{url}/transfer", headers=shipper_headers, json={"to_holder": "HDFC Bank Trade Finance"})
+    r = client.post(f"{url}/transfer", headers=shipper_headers, json={"to_holder": "Meridian Trade Bank"})
     assert r.status_code == 403
     # ... but the new holder can.
-    r = client.post(f"{url}/transfer", headers=consignee_headers, json={"to_holder": "HDFC Bank Trade Finance"})
+    r = client.post(f"{url}/transfer", headers=consignee_headers, json={"to_holder": "Meridian Trade Bank"})
     assert r.status_code == 200
 
     d = client.get(url).json()
-    assert d["current_holder"] == "HDFC Bank Trade Finance"
+    assert d["current_holder"] == "Meridian Trade Bank"
     assert [(x["from_holder"], x["to_holder"]) for x in d["transfers"]] == [
-        ("Tata Exports Ltd", "Rotterdam Imports BV"), ("Rotterdam Imports BV", "HDFC Bank Trade Finance")]
+        ("Konkan Exports Ltd", "Maasvlakte Imports BV"), ("Maasvlakte Imports BV", "Meridian Trade Bank")]
     assert client.get(f"{url}/verify").json()["valid"] is True
 
 
@@ -150,22 +150,22 @@ def test_transfer_title_chain(client, new_shipment, shipper_headers, consignee_h
 def test_non_holder_transfer_forbidden(client, new_shipment, tokens, role):
     s = new_shipment()
     r = client.post(f"/api/shipments/{s['id']}/transfer", headers=tokens[role],
-                    json={"to_holder": "HDFC Bank Trade Finance"})
+                    json={"to_holder": "Meridian Trade Bank"})
     assert r.status_code == 403
-    assert client.get(f"/api/shipments/{s['id']}").json()["current_holder"] == "Tata Exports Ltd"
+    assert client.get(f"/api/shipments/{s['id']}").json()["current_holder"] == "Konkan Exports Ltd"
 
 
 def test_admin_can_transfer_any_title(client, new_shipment, admin_headers):
     s = new_shipment()
     r = client.post(f"/api/shipments/{s['id']}/transfer", headers=admin_headers,
-                    json={"to_holder": "HDFC Bank Trade Finance"})
+                    json={"to_holder": "Meridian Trade Bank"})
     assert r.status_code == 200
 
 
 def test_transfer_to_current_holder_400(client, new_shipment, shipper_headers):
     s = new_shipment()
     r = client.post(f"/api/shipments/{s['id']}/transfer", headers=shipper_headers,
-                    json={"to_holder": "Tata Exports Ltd"})
+                    json={"to_holder": "Konkan Exports Ltd"})
     assert r.status_code == 400
 
 

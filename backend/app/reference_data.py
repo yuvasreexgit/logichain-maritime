@@ -52,16 +52,16 @@ FLEET = [
 # username, role, organisation, hardhat account index
 USERS = [
     ("admin", "admin", "LogiChain Ops", 0),
-    ("shipper", "shipper", "Tata Exports Ltd", 1),
+    ("shipper", "shipper", "Konkan Exports Ltd", 1),
     ("carrier", "carrier", "Oceanic Lines", 2),
-    ("port", "port", "JNPT Terminal Authority", 3),
-    ("consignee", "consignee", "Rotterdam Imports BV", 4),
+    ("port", "port", "Western Gateway Terminals", 3),
+    ("consignee", "consignee", "Maasvlakte Imports BV", 4),
 ]
 DEMO_PASSWORD = "logichain123"
 
 # Extra trading parties that can hold an eBL (banks, traders) — each gets a Hardhat account.
 EXTRA_ORGS = [
-    ("HDFC Bank Trade Finance", 5),
+    ("Meridian Trade Bank", 5),
     ("Global Commodities Trading SA", 6),
     ("Shenzhen Electronics Co", 7),
     ("Pacific Retail Group Inc", 8),

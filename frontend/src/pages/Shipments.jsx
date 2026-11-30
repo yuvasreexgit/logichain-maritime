@@ -8,7 +8,7 @@ import { Card, ErrorBanner, Loading, Empty, StatusPill, Modal, PortSelect } from
 
 const EMPTY_FORM = {
   container_no: '', cargo: '', cargo_type: 'dry', weight_t: 20, teu: 1,
-  consignee: 'Rotterdam Imports BV', vessel_id: '', origin: '', destination: '', temp_setpoint_c: -18,
+  consignee: 'Maasvlakte Imports BV', vessel_id: '', origin: '', destination: '', temp_setpoint_c: -18,
 }
 
 function NewShipmentModal({ onClose, onCreated }) {

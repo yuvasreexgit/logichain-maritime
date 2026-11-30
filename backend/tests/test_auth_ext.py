@@ -68,8 +68,8 @@ def test_duplicate_email_409(client):
 
 
 @pytest.mark.parametrize("org", [
-    "Rotterdam Imports BV", "rotterdam imports bv", "  TATA   Exports  Ltd ", "LogiChain Ops",
-    "HDFC Bank Trade Finance", "oceanic lines",
+    "Maasvlakte Imports BV", "maasvlakte imports bv", "  KONKAN   Exports  Ltd ", "LogiChain Ops",
+    "Meridian Trade Bank", "oceanic lines",
 ])
 def test_seeded_org_names_are_reserved_409(client, org):
     _, r = register(client, organisation=org)
@@ -110,7 +110,7 @@ def test_new_shipper_full_ebl_lifecycle(client, carrier_headers):
     org = body["organisation"]
     hdr = {"Authorization": f"Bearer {r.json()['access_token']}"}
 
-    s = client.post("/api/shipments", json=shipment_payload(consignee="Rotterdam Imports BV"), headers=hdr)
+    s = client.post("/api/shipments", json=shipment_payload(consignee="Maasvlakte Imports BV"), headers=hdr)
     assert s.status_code == 200, s.text
     s = s.json()
     assert s["shipper"] == org and s["current_holder"] == org
@@ -123,7 +123,7 @@ def test_new_shipper_full_ebl_lifecycle(client, carrier_headers):
     # a demo user that is not the holder still cannot move this title
     assert client.post(f"/api/shipments/{sid}/transfer", headers=carrier_headers,
                        json={"to_holder": "Oceanic Lines"}).status_code == 403
-    t = client.post(f"/api/shipments/{sid}/transfer", headers=hdr, json={"to_holder": "HDFC Bank Trade Finance"})
+    t = client.post(f"/api/shipments/{sid}/transfer", headers=hdr, json={"to_holder": "Meridian Trade Bank"})
     assert t.status_code == 200, t.text
     assert t.json()["from_holder"] == org
 

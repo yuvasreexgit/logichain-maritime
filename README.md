@@ -126,7 +126,7 @@ SQLite is the default (zero setup). For PostgreSQL: `pip install psycopg2-binary
 5. **Demand Forecast**: Shanghai → Rotterdam, showing the post-peak softening and the Chinese New Year dip, with MAPE ~3–5%.
 6. **Container Inventory**: show ports in shortage (e.g. Mundra) and surplus (Rotterdam, LA). Run the repositioning optimizer for 40′ HC: OR-Tools moves empties to where they're needed and leases boxes where that's cheaper, beating the greedy baseline on both cost and CO₂. As `admin`/`carrier`, *Execute plan* and the shortages disappear.
 7. **Shipments (eBL)**: log in as `shipper`, create a shipment (mints eBL token), record *Gate In*, transfer title to
-   *HDFC Bank Trade Finance* (trade finance), then log in as `carrier` and try to transfer (blocked by the smart contract).
+   *Meridian Trade Bank* (trade finance), then log in as `carrier` and try to transfer (blocked by the smart contract).
 8. **Tamper detection**: log in as `admin`, open a shipment, click *Simulate DB tampering* (changes the weight directly in
    the database), then *Verify on blockchain* turns **red**. *Restore* turns it green again.
 9. **Blockchain Ledger**: every MINT / EVENT / TRANSFER with tx hash and block number.
