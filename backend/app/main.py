@@ -11,6 +11,8 @@ from .db import Base, SessionLocal, engine
 from .routers.api import router
 from .routers.auth_ext import router as auth_router
 from .routers.inventory import router as inventory_router
+from .routers.documents import router as documents_router
+from .routers.insights import router as insights_router
 from .seed import seed
 from .services import demand, eta_model, ledger, routing
 
@@ -54,6 +56,8 @@ app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials
 app.include_router(router)
 app.include_router(auth_router)
 app.include_router(inventory_router)
+app.include_router(documents_router)
+app.include_router(insights_router)
 
 
 @app.get("/api/health", tags=["meta"])

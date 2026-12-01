@@ -35,7 +35,31 @@ def _load():
 
 def model_info() -> dict:
     _load()
-    return {k: _meta[k] for k in ("model", "trained_on", "metrics", "feature_importance", "trained_at")}
+    out = {k: _meta[k] for k in ("model", "trained_on", "metrics", "feature_importance", "trained_at")}
+    iv = _meta.get("intervals")
+    if iv:
+        lvl = iv["levels"][str(iv["default_level"])]
+        out["intervals"] = iv
+        out["interval_level"] = iv["default_level"]
+        out["interval_coverage_pct"] = lvl["coverage_pct"]
+        out["interval_avg_width_h"] = lvl["avg_width_h"]
+    return out
+
+
+def interval(delay_h: float, level: int | None = None) -> tuple[float, float, int] | None:
+    """Split-conformal prediction interval [delay - q, delay + q]; q is calibrated per risk band (see
+    ml/train_eta.calibrate_intervals). Returns None if the model metadata has no calibration."""
+    _load()
+    iv = (_meta or {}).get("intervals")
+    if not iv:
+        return None
+    level = level or iv["default_level"]
+    lv = iv["levels"].get(str(level))
+    if not lv:
+        return None
+    band = lv["bands"].get(risk_level(delay_h))
+    q = band["half_width_h"] if band else lv["half_width_h"]
+    return round(delay_h - q, 1), round(delay_h + q, 1), int(level)
 
 
 def risk_level(delay_h: float) -> str:
@@ -101,6 +125,13 @@ def predict(origin: str, destination: str, vessel_type: str = "container", teu_c
     dep_dt = datetime(dep.year, dep.month, dep.day, 8, tzinfo=timezone.utc)
     eta_sched = dep_dt + timedelta(days=transit_days)
     eta_pred = eta_sched + timedelta(hours=delay)
+    iv = interval(delay)
+    extra = {}
+    if iv:
+        lo, hi, lvl = iv
+        extra = {"interval_low_h": lo, "interval_high_h": hi, "interval_level": lvl,
+                 "eta_interval_low": (eta_sched + timedelta(hours=lo)).isoformat(),
+                 "eta_interval_high": (eta_sched + timedelta(hours=hi)).isoformat()}
     return {
         "predicted_delay_h": round(delay, 1),
         "delay_risk": risk_level(delay),
@@ -113,6 +144,7 @@ def predict(origin: str, destination: str, vessel_type: str = "container", teu_c
         "inputs_used": {"weather_severity": ws, "origin_congestion": round(oc, 2), "dest_congestion": round(dc, 2),
                         "month": dep.month},
         "contributions": contributions,
+        **extra,
     }
 
 

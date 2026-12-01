@@ -9,6 +9,10 @@ import { useFetch, fmt, fmtDate, shortHash, STATUS_LABELS, SHIPMENT_STATUSES } f
 import { Card, ErrorBanner, Loading, StatusPill } from '../components/ui'
 import VerifyStamp from '../components/Stamp'
 import CustodyChain from '../components/CustodyChain'
+import QrCode from '../components/QrCode'
+import DocumentsCard from '../components/DocumentsCard'
+
+const EVENT_LABELS = { ...STATUS_LABELS, document_uploaded: 'B/L document anchored' }
 
 function Hash({ value, n = 8 }) {
   if (!value) return <span className="faint">—</span>
@@ -150,8 +154,11 @@ export default function ShipmentDetail() {
               <div><div className="k">Issued</div><div className="v">{fmtDate(s.created_at)}</div></div>
               <div><div className="k">ETA (AI)</div><div className="v">{fmtDate(s.eta_predicted)}</div></div>
             </div>
+            <div className="ebl-qr"><QrCode eblNumber={s.ebl_number} size={96} /></div>
             {verify && <VerifyStamp key={stampN} valid={verify.valid} block={lastBlock} mismatches={verify.mismatches?.length || 0} />}
           </div>
+
+          <DocumentsCard shipment={s} onChange={() => { setVerify(null); reload(true) }} />
 
           <Card title="Record custody event" icon={Send}>
             <ErrorBanner error={evErr} />
@@ -198,7 +205,7 @@ export default function ShipmentDetail() {
                     <div className="tl-dot" />
                     {t.kind === 'event' ? (
                       <>
-                        <div className="tl-head"><span className="tl-title">{STATUS_LABELS[t.event_type] || t.event_type}</span><span className="badge b-teal">EVENT</span></div>
+                        <div className="tl-head"><span className="tl-title">{EVENT_LABELS[t.event_type] || t.event_type}</span><span className="badge b-teal">EVENT</span></div>
                         <div className="tl-meta">{t.location} · by {t.actor} · {fmtDate(t.timestamp)}</div>
                         {t.notes && <div className="tl-meta">“{t.notes}”</div>}
                         <div className="tl-chain">

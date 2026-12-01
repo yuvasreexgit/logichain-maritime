@@ -34,7 +34,7 @@ export default function CustodyChain({ shipment, verify }) {
   const events = [...(shipment.events || [])].sort((a, b) => (a.id ?? 0) - (b.id ?? 0))
   const steps = [
     { key: 'ebl', label: 'eBL issued', sub: 'Booked' },
-    ...events.map((e, i) => ({ key: e.id ?? `e${i}`, label: STATUS_LABELS[e.event_type] || e.event_type, sub: e.location })),
+    ...events.map((e, i) => ({ key: e.id ?? `e${i}`, label: e.event_type === 'document_uploaded' ? 'B/L document' : (STATUS_LABELS[e.event_type] || e.event_type), sub: e.location })),
   ]
   const n = steps.length
   const fails = failingSteps(verify, n)

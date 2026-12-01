@@ -121,5 +121,57 @@
       "importance": 0.0128
     }
   ],
-  "trained_at": "2026-11-29T05:21:04.290293+00:00"
+  "trained_at": "2026-11-29T05:21:04.290293+00:00",
+  "intervals": {
+    "method": "split conformal (absolute residuals, per risk band)",
+    "calibration_size": 6000,
+    "calibration_seed": 2027,
+    "default_level": 80,
+    "levels": {
+      "80": {
+        "half_width_h": 9.16,
+        "bands": {
+          "low": {
+            "half_width_h": 6.61,
+            "n_cal": 701,
+            "coverage_pct": 77.7
+          },
+          "medium": {
+            "half_width_h": 8.24,
+            "n_cal": 2795,
+            "coverage_pct": 79.3
+          },
+          "high": {
+            "half_width_h": 10.91,
+            "n_cal": 2504,
+            "coverage_pct": 80.3
+          }
+        },
+        "coverage_pct": 79.5,
+        "avg_width_h": 18.25
+      },
+      "90": {
+        "half_width_h": 12.97,
+        "bands": {
+          "low": {
+            "half_width_h": 8.91,
+            "n_cal": 701,
+            "coverage_pct": 88.3
+          },
+          "medium": {
+            "half_width_h": 11.61,
+            "n_cal": 2795,
+            "coverage_pct": 90.4
+          },
+          "high": {
+            "half_width_h": 15.77,
+            "n_cal": 2504,
+            "coverage_pct": 90.6
+          }
+        },
+        "coverage_pct": 90.3,
+        "avg_width_h": 25.94
+      }
+    }
+  }
 }
