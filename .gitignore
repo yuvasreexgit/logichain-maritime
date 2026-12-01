@@ -13,3 +13,6 @@ blockchain/deployments/
 # Raw AIS downloads (large)
 backend/ml/data/ais_raw/
 backend/ml/data/ais_real/
+
+# Uploaded Bill of Lading PDFs
+backend/uploads/

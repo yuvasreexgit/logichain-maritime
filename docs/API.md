@@ -237,3 +237,83 @@ recorded as an executed `EquipmentMove`. Moves are booked as arrived immediately
 
 ### `GET /inventory/moves?limit=50` (Bearer) — recent executed moves, newest first
 move: `{ "id", "plan_id", "from": "USLAX"|"LEASE", "from_name", "to", "to_name", "equipment_type", "qty_teu", "distance_nm", "cost_usd", "co2_t", "status": "executed", "created_by", "created_at" }`
+
+## Public tracking
+### `GET /track/{ebl_number}` (public, no auth; case-insensitive)
+Only non-sensitive fields (no weight, cargo description, parties' addresses, hashes or IDs). 404 if unknown.
+```json
+{ "ebl_number": "LCAI-EBL-2026-0001", "status": "in_transit", "cargo_type": "dry",
+  "origin": { "code": "INNSA", "name": "Nhava Sheva", "lat": 18.95, "lon": 72.95 },
+  "destination": { "code": "NLRTM", "name": "Rotterdam", "lat": 51.95, "lon": 4.05 },
+  "vessel_name": "Konkan Star",
+  "voyage": { "progress": 0.42, "vessel_status": "underway", "position": { "lat": 12.1, "lon": 45.3 },
+              "eta": "2026-12-14T06:00:00Z", "eta_scheduled": "2026-12-13T18:00:00Z" },
+  "current_holder": "Konkan Exports Ltd",
+  "timeline": [{ "event_type": "loaded", "location": "Nhava Sheva", "timestamp": "…Z", "block_number": 41, "tx_short": "0x1a2b3c4d…9f8e7d" }],
+  "verification": { "valid": true, "events_checked": 3, "events_valid": 3, "chain_mode": "simulated" } }
+```
+`voyage.position`/`eta` are `null` when the vessel is not currently sailing the shipment's leg.
+
+## Bill of Lading documents (PDF)
+The Keccak-256 of the file bytes is anchored on-chain as a custody event `event_type: "document_uploaded"`
+whose `notes` contain `file_hash=0x…` (so the file hash is inside the event's data hash). On Ethereum the event
+is sent to `recordEvent` with the shipment's **current** status code (0–7), so the on-chain lifecycle status is
+unchanged and the contract needs no change. The shipment `status` is not changed either.
+
+### `POST /shipments/{id}/document` (Bearer; admin, the shipper organisation or the current holder) — multipart field `file`
+PDF only (`application/pdf` content type **and** `%PDF` magic bytes → else 415), max 10 MB (413). 403 for other parties,
+400 once delivered. Stored at `backend/uploads/<ebl>/<sha>.pdf`. Each upload is a new version.
+→ `{ "id": 1, "shipment_id": 7, "version": 1, "filename": "bl-signed.pdf", "size": 48213, "file_hash": "0x…", "uploaded_by": "Konkan Exports Ltd", "uploaded_at": "…Z", "event_id": 31, "tx_hash": "0x…", "block_number": 52 }`
+
+### `GET /shipments/{id}/documents` (Bearer) → list of the above, newest first
+### `GET /shipments/{id}/documents/{doc_id}/download` (Bearer) → `application/pdf`
+### `GET /shipments/{id}/documents/{doc_id}/verify` (Bearer)
+Re-hashes the stored file and compares it with the recorded and anchored hash (and checks the anchoring event is on the chain).
+→ `{ "valid": true, "file_hash": "0x…", "recorded_hash": "0x…", "anchored_hash": "0x…", "anchored_on_chain": true, "file_present": true, "tx_hash": "0x…", "block_number": 52 }`
+### `POST /shipments/{id}/documents/check` (Bearer) — multipart `file`, not stored
+→ `{ "authentic": true, "file_hash": "0x…", "matched_version": 1, "document_id": 1, "tx_hash": "0x…", "block_number": 52 }`
+(`authentic: false` and nulls when the file matches no anchored version, i.e. altered.)
+
+## Insights: prediction intervals, reports, notifications
+
+### Prediction intervals (additive fields on `POST /predict/delay`)
+The response also carries an 80 % split-conformal prediction interval:
+```json
+{ "predicted_delay_h": 57.1, "delay_risk": "high",
+  "interval_low_h": 46.1, "interval_high_h": 68.0, "interval_level": 80,
+  "eta_interval_low": "2026-02-13T14:41:58+00:00", "eta_interval_high": "2026-02-14T12:35:58+00:00" }
+```
+Method: absolute residuals |y − ŷ| of the trained model on 6,000 fresh calibration voyages (synthetic generator,
+seed 2027, never used in training); the ⌈(n+1)·0.8⌉/n quantile is taken per predicted risk band (low/medium/high)
+→ interval = ŷ ± q. Stored in `eta_meta.json → intervals` (80 % and 90 %); recompute without retraining with
+`python -m ml.train_eta calibrate`.
+
+`GET /predict/model-info` gains `intervals` (full calibration table), `interval_level` (80),
+`interval_coverage_pct` (empirical coverage on the 20 % test split, 79.5) and `interval_avg_width_h` (18.25).
+
+### `GET /reports/summary?days=30` (Bearer; `days` 1–365)
+```json
+{ "period_days": 30, "from": "…", "to": "…",
+  "shipments": { "total": 24, "created_in_period": 24, "by_status": { "in_transit": 24 } },
+  "fleet": { "total_vessels": 14, "active_vessels": 14, "avg_predicted_delay_h": 20.0, "on_time_pct": 71.4,
+             "fuel_t": 29911.7, "co2_t": 93144.9, "fuel_t_per_day": 997.1, "note": "…" },
+  "alerts": { "total": 10, "by_type": { "delay": 6, "temperature": 2, "congestion": 2 }, "by_severity": { "high": 3, "medium": 7 } },
+  "inventory": { "moves_executed": 0, "teu_moved": 0, "cost_usd": 0, "co2_t": 0 },
+  "blockchain": { "mode": "simulated", "tx_total": 107, "tx_in_period": 107, "by_action": { "MINT": 24, "EVENT": 72, "TRANSFER": 11 } },
+  "top_delayed_vessels": [ { "id": 2, "name": "MV Coral Navigator", "origin": "Rotterdam", "destination": "Shanghai",
+                             "predicted_delay_h": 42.3, "delay_risk": "high", "eta_predicted": "2026-12-23T13:37:21Z" } ] }
+```
+Fleet fuel/CO₂ = current daily burn of vessels underway × days (estimate). Inventory counts executed moves created in the period.
+
+### `GET /notifications?limit=30` (Bearer; `limit` 1–200)
+Current alerts (same rules as `GET /alerts`) merged with the latest ledger transactions, newest first (severity as tie-break).
+Alerts without a timestamp (port congestion) are stamped with the current time.
+```json
+[ { "id": "alert:port-CNSHA", "kind": "alert_congestion", "severity": "medium", "title": "Congestion at Shanghai",
+    "body": "Congestion index 0.70, average berth wait 34 h.", "at": "2026-12-01T18:17:58+00:00", "link": "/fleet" },
+  { "id": "tx:0xe9a4…", "kind": "custody_event", "severity": "info", "title": "Custody event: LCAI-EBL-2026-0024",
+    "body": "in_transit @ Nhava Sheva (JNPT) — by Oceanic Lines", "at": "2026-12-01T18:17:55Z", "link": "/shipments/24",
+    "ebl_number": "LCAI-EBL-2026-0024", "tx_hash": "0xe9a4…" } ]
+```
+`kind`: `alert_delay | alert_weather | alert_congestion | alert_temperature | ebl_minted | custody_event | title_transfer`.
+`severity`: `high | medium | info`. `id` is stable across polls (alert id / tx hash), so clients can keep read state.

@@ -1,10 +1,11 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, Ship, FileText, Clock, Route, TrendingUp, Boxes, Blocks, LogOut, LogIn,
+  LayoutDashboard, Ship, FileText, Clock, Route, TrendingUp, Boxes, Blocks, FileBarChart, LogOut, LogIn,
 } from 'lucide-react'
 import { useAuth } from '../auth'
 import { ShipLogo, WaveLayer, MiniShip } from './Ships'
 import AppearanceMenu from './Appearance'
+import NotificationBell from './NotificationBell'
 import { useFetch, fmt } from '../utils'
 
 /** Live ledger status pill (read-only poll of the public chain status endpoint). */
@@ -34,12 +35,13 @@ const NAV = [
   { to: '/inventory', label: 'Inventory', icon: Boxes, tone: 'sun' },
   { section: 'Trust Layer' },
   { to: '/ledger', label: 'Blockchain Ledger', icon: Blocks, tone: 'lilac' },
+  { to: '/reports', label: 'Reports', icon: FileBarChart, tone: 'sky' },
 ]
 
 const TITLES = {
   '/': 'Operations Dashboard', '/fleet': 'Fleet Tracking', '/shipments': 'Shipments & Electronic Bills of Lading',
   '/predict': 'AI Delay & ETA Predictor', '/routes': 'Voyage Route Optimizer', '/forecast': 'Container Demand Forecast',
-  '/inventory': 'Container Inventory', '/ledger': 'Blockchain Ledger',
+  '/inventory': 'Container Inventory', '/ledger': 'Blockchain Ledger', '/reports': 'Reports',
 }
 
 export default function Layout() {
@@ -97,6 +99,7 @@ export default function Layout() {
           </div>
           <div className="topbar-right">
             <LedgerPill />
+            {user && <NotificationBell username={user.username} />}
             <AppearanceMenu />
             {user ? (
               <>

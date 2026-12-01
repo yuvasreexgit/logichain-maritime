@@ -153,3 +153,20 @@ class EquipmentMove(Base):
     status: Mapped[str] = mapped_column(String(10), default="planned")  # planned | executed
     created_by: Mapped[str] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# --------------------------------------------------------------------------- eBL documents
+class ShipmentDocument(Base):
+    """An uploaded Bill of Lading PDF version; its Keccak-256 hash is anchored as a custody event."""
+    __tablename__ = "shipment_documents"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    shipment_id: Mapped[int] = mapped_column(ForeignKey("shipments.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    filename: Mapped[str] = mapped_column(String(120))
+    size: Mapped[int] = mapped_column(Integer)
+    file_hash: Mapped[str] = mapped_column(String(66), index=True)
+    uploaded_by: Mapped[str] = mapped_column(String(100))
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    event_id: Mapped[int | None] = mapped_column(ForeignKey("custody_events.id"), nullable=True)
+    tx_hash: Mapped[str | None] = mapped_column(String(66), nullable=True)
+    block_number: Mapped[int | None] = mapped_column(Integer, nullable=True)

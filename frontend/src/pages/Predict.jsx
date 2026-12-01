@@ -1,11 +1,35 @@
-import { useState } from 'react'
-import { Brain, Clock, Gauge, Sparkles, CalendarClock } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { Brain, Clock, Gauge, Sparkles, CalendarClock, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell, ReferenceLine } from 'recharts'
 import api from '../api'
 import { useFetch, fmt, fmtDate, RISK_COLORS } from '../utils'
 import { Card, ErrorBanner, Loading, Empty, RiskBadge, PortSelect } from '../components/ui'
 import { useChartTheme } from '../chartTheme'
 import RealValidation from '../components/RealValidation'
+import '../insights.css'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const WHATIF_KEYS = ['weather_severity', 'origin_congestion', 'dest_congestion', 'speed_kn', 'departure_date']
+
+/** Same day-of-month in the chosen month (this year, or next year if that month is already past). */
+function withMonth(iso, month) {
+  const d = new Date(iso + 'T00:00:00Z')
+  const y = month < today.getMonth() + 1 ? today.getFullYear() + 1 : today.getFullYear()
+  const day = Math.min(d.getUTCDate(), new Date(Date.UTC(y, month, 0)).getUTCDate())
+  return `${y}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+function buildBody(f, auto) {
+  const body = {
+    origin: f.origin, destination: f.destination, vessel_type: f.vessel_type,
+    teu_capacity: Number(f.teu_capacity), vessel_age_years: Number(f.vessel_age_years),
+    departure_date: f.departure_date, speed_kn: Number(f.speed_kn), route_via: f.route_via,
+  }
+  for (const k of ['weather_severity', 'origin_congestion', 'dest_congestion']) if (!auto[k]) body[k] = f[k]
+  return body
+}
+
+const signed = (v, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${fmt(Math.abs(v), d)}`
 
 const today = new Date()
 const plus = (d) => { const x = new Date(today); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10) }
@@ -41,22 +65,54 @@ export default function Predict() {
   const [res, setRes] = useState(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null)
-  const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
+  const set = (k) => (v) => setF((prev) => ({ ...prev, [k]: v?.target ? v.target.value : v }))
+  // what-if mode: the latest manual prediction is the baseline; what-if inputs re-predict live (debounced)
+  const [baseline, setBaseline] = useState(null) // { res, f, auto }
+  const [live, setLive] = useState(false)
+  const reqId = useRef(0)
+  const skipNext = useRef(false)
 
   async function predict(e) {
     e?.preventDefault()
+    const id = ++reqId.current
     setBusy(true); setErr(null)
     try {
-      const body = {
-        origin: f.origin, destination: f.destination, vessel_type: f.vessel_type,
-        teu_capacity: Number(f.teu_capacity), vessel_age_years: Number(f.vessel_age_years),
-        departure_date: f.departure_date, speed_kn: Number(f.speed_kn), route_via: f.route_via,
-      }
-      for (const k of ['weather_severity', 'origin_congestion', 'dest_congestion']) if (!auto[k]) body[k] = f[k]
-      const { data } = await api.post('/predict/delay', body)
+      const { data } = await api.post('/predict/delay', buildBody(f, auto))
+      if (id !== reqId.current) return
       setRes(data)
-    } catch (e2) { setErr(e2) } finally { setBusy(false) }
+      setBaseline({ res: data, f, auto })
+      skipNext.current = true
+    } catch (e2) { if (id === reqId.current) setErr(e2) } finally { if (id === reqId.current) setBusy(false) }
   }
+
+  const whatIfKey = JSON.stringify([WHATIF_KEYS.map((k) => f[k]), auto])
+  useEffect(() => {
+    if (!baseline) return
+    if (skipNext.current) { skipNext.current = false; return }
+    const t = setTimeout(async () => {
+      const id = ++reqId.current
+      setLive(true); setErr(null)
+      try {
+        // non-what-if fields stay at the baseline values so the delta isolates the what-if change
+        const body = buildBody({ ...baseline.f, ...Object.fromEntries(WHATIF_KEYS.map((k) => [k, f[k]])) }, auto)
+        const { data } = await api.post('/predict/delay', body)
+        if (id === reqId.current) setRes(data)
+      } catch (e2) { if (id === reqId.current) setErr(e2) } finally { if (id === reqId.current) setLive(false) }
+    }, 300)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [whatIfKey])
+
+  function resetBaseline() {
+    if (!baseline) return
+    reqId.current++
+    skipNext.current = true
+    setF(baseline.f); setAuto(baseline.auto); setRes(baseline.res); setLive(false)
+  }
+
+  const delta = baseline && res && res !== baseline.res ? res.predicted_delay_h - baseline.res.predicted_delay_h : null
+  const changed = !!baseline && (WHATIF_KEYS.some((k) => f[k] !== baseline.f[k]) || JSON.stringify(auto) !== JSON.stringify(baseline.auto))
+  const hasIv = res && res.interval_low_h != null
 
   const contrib = (res?.contributions || [])
     .map((c) => ({ ...c, name: c.label || c.feature }))
@@ -101,11 +157,24 @@ export default function Predict() {
             </div>
             <div className="form-row">
               <div className="field"><label>Departure date</label><input className="input" type="date" value={f.departure_date} onChange={set('departure_date')} /></div>
-              <div className="field"><label>Service speed (kn)</label><input className="input" type="number" min="8" max="25" step="0.5" value={f.speed_kn} onChange={set('speed_kn')} /></div>
+              <div className="field">
+                <label>Departure month</label>
+                <select className="select" value={Number(f.departure_date.slice(5, 7))} onChange={(e) => set('departure_date')(withMonth(f.departure_date, Number(e.target.value)))}>
+                  {MONTHS.map((mo, i) => <option key={mo} value={i + 1}>{mo}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="field">
+              <label>Service speed</label>
+              <div className="range-row">
+                <input type="range" min="10" max="24" step="0.5" value={f.speed_kn} onChange={(e) => set('speed_kn')(Number(e.target.value))} aria-label="Service speed in knots" />
+                <span className="range-val">{fmt(f.speed_kn, 1)} kn</span>
+              </div>
             </div>
             <Slider label="Weather severity" value={f.weather_severity} onChange={set('weather_severity')} auto={auto.weather_severity} onAuto={(v) => setAuto({ ...auto, weather_severity: v })} hint="Auto = seasonal estimate for the route" />
             <Slider label="Origin port congestion" value={f.origin_congestion} onChange={set('origin_congestion')} auto={auto.origin_congestion} onAuto={(v) => setAuto({ ...auto, origin_congestion: v })} />
             <Slider label="Destination port congestion" value={f.dest_congestion} onChange={set('dest_congestion')} auto={auto.dest_congestion} onAuto={(v) => setAuto({ ...auto, dest_congestion: v })} hint="Auto = live congestion index from port data" />
+            {baseline && <div className="hint ins-whatif-hint"><SlidersHorizontal size={13} /> What-if mode: weather, congestion, speed and date changes re-predict automatically.</div>}
             <button className="btn btn-primary btn-block" disabled={busy || !f.origin || !f.destination || f.origin === f.destination}>
               {busy ? <span className="spinner" /> : <Sparkles size={16} />} Predict delay
             </button>
@@ -114,7 +183,11 @@ export default function Predict() {
 
         <div className="stack">
           <ErrorBanner error={err} />
-          <Card title="Prediction" icon={Clock}>
+          <Card title="Prediction" icon={Clock} actions={baseline && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={resetBaseline} disabled={!changed}>
+              <RotateCcw size={14} /> Reset to baseline
+            </button>
+          )}>
             {!res ? <Empty icon={Brain}>Set the voyage parameters and click <b>Predict delay</b>.</Empty> : (
               <div className="stack" style={{ gap: 16 }}>
                 <div className="row-between wrap">
@@ -123,7 +196,18 @@ export default function Predict() {
                     <div style={{ marginTop: 6 }}>
                       <span className="hero-num" style={{ color: RISK_COLORS[res.delay_risk] }}>{res.predicted_delay_h >= 0 ? '+' : ''}{fmt(res.predicted_delay_h, 1)}</span>
                       <span className="hero-unit">hours</span>
+                      {live && <span className="spinner ins-live-spin" aria-label="Updating" />}
                     </div>
+                    {hasIv && (
+                      <div className="ins-range" title={`${res.interval_level}% prediction interval (split conformal)`}>
+                        likely <b>{fmt(res.interval_low_h, 0)}–{fmt(res.interval_high_h, 0)} h</b> <span className="muted">({res.interval_level}% interval)</span>
+                      </div>
+                    )}
+                    {delta != null && (
+                      <div className={`ins-delta ${delta > 0.05 ? 'up' : delta < -0.05 ? 'down' : ''}`} aria-live="polite">
+                        {signed(delta)} h vs baseline <span className="muted">(baseline {signed(baseline.res.predicted_delay_h)} h)</span>
+                      </div>
+                    )}
                   </div>
                   <RiskBadge risk={res.delay_risk} />
                 </div>
@@ -135,7 +219,7 @@ export default function Predict() {
                 </div>
                 <div className="grid grid-2" style={{ gap: 10 }}>
                   <div className="stat-box row" style={{ gap: 12 }}><CalendarClock size={20} style={{ color: 'var(--text-3)' }} strokeWidth={1.6} /><div><div className="k">ETA scheduled</div><div className="v">{fmtDate(res.eta_scheduled)}</div></div></div>
-                  <div className="stat-box row" style={{ gap: 12 }}><CalendarClock size={20} style={{ color: RISK_COLORS[res.delay_risk] }} strokeWidth={1.6} /><div><div className="k">ETA predicted (AI)</div><div className="v" style={{ color: RISK_COLORS[res.delay_risk] }}>{fmtDate(res.eta_predicted)}</div></div></div>
+                  <div className="stat-box row" style={{ gap: 12 }}><CalendarClock size={20} style={{ color: RISK_COLORS[res.delay_risk] }} strokeWidth={1.6} /><div><div className="k">ETA predicted (AI)</div><div className="v" style={{ color: RISK_COLORS[res.delay_risk] }}>{fmtDate(res.eta_predicted)}</div>{hasIv && <div className="small muted">likely {fmtDate(res.eta_interval_low)} – {fmtDate(res.eta_interval_high)}</div>}</div></div>
                 </div>
                 {contrib.length > 0 && (
                   <div>
@@ -167,7 +251,18 @@ export default function Predict() {
                     <div className="stat-box"><div className="k">RMSE</div><div className="v">{fmt(m?.rmse_h, 2)} h</div></div>
                     <div className="stat-box"><div className="k">R² score</div><div className="v">{fmt(m?.r2, 3)}</div></div>
                     <div className="stat-box"><div className="k">Baseline MAE</div><div className="v">{fmt(m?.baseline_mae_h, 2)} h</div></div>
+                    {info.data.interval_coverage_pct != null && <>
+                      <div className="stat-box"><div className="k">{info.data.interval_level}% interval coverage</div><div className="v">{fmt(info.data.interval_coverage_pct, 1)}%</div></div>
+                      <div className="stat-box"><div className="k">Avg interval width</div><div className="v">{fmt(info.data.interval_avg_width_h, 1)} h</div></div>
+                    </>}
                   </div>
+                  {info.data.intervals && (
+                    <div className="small muted">
+                      Ranges use <b>split conformal prediction</b>: absolute errors on {fmt(info.data.intervals.calibration_size)} held-out calibration voyages, per risk band
+                      (half-width {['low', 'medium', 'high'].map((b) => `${b} ±${fmt(info.data.intervals.levels[String(info.data.interval_level)].bands[b].half_width_h, 1)} h`).join(', ')}).
+                      Coverage measured on the test split.
+                    </div>
+                  )}
                   <div className="small muted">
                     Trained on <b>{fmt(info.data.trained_on)}</b> voyages{info.data.trained_at ? ` · ${fmtDate(info.data.trained_at)}` : ''}.
                     {m?.baseline_mae_h && m?.mae_h ? <> Error is <b>{fmt((1 - m.mae_h / m.baseline_mae_h) * 100)}% lower</b> than a historical-average baseline.</> : null}
