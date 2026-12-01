@@ -14,7 +14,8 @@
         try {
           var p = JSON.parse(localStorage.getItem('lc-appearance') || '{}')
           var m = p.mode || 'system'
-          var s = m === 'system' ? (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m
+          var s = m === 'system' ? (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : (m === 'gingham' ? 'light' : m)
+          if (m === 'gingham' && p.pattern) { d.setAttribute('data-pattern', 'gingham'); for (var g in p.pattern) d.style.setProperty(g, p.pattern[g]) }
           d.setAttribute('data-theme', s)
           d.style.colorScheme = s
           var v = p.vars && p.vars[s]

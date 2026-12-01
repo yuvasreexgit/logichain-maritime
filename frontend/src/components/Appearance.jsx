@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Palette, Sun, Moon, Monitor, Check, RotateCcw } from 'lucide-react'
+import { Palette, Sun, Moon, Monitor, Check, RotateCcw, Grid3x3 } from 'lucide-react'
 import { useTheme } from '../ThemeContext'
-import { PRESETS } from '../theme'
+import { PRESETS, GINGHAM_PRESETS } from '../theme'
 
 const MODES = [
   { id: 'light', label: 'Light', icon: Sun },
   { id: 'dark', label: 'Dark', icon: Moon },
   { id: 'system', label: 'System', icon: Monitor },
+  { id: 'gingham', label: 'Gingham', icon: Grid3x3 },
 ]
 
 /**
@@ -14,13 +15,18 @@ const MODES = [
  * and reset. Closes on Escape or a click outside, and hands focus back to the button.
  */
 export default function AppearanceMenu({ className = '', align = 'right' }) {
-  const { mode, setMode, accent, setAccent, reset, isDefault } = useTheme()
+  const { mode, setMode, accent, setAccent, gingham, setGingham, reset, isDefault } = useTheme()
+  const isGingham = mode === 'gingham'
+  // In the Gingham theme the swatches pick the check colour (the accent follows it); otherwise the accent.
+  const presets = isGingham ? GINGHAM_PRESETS : PRESETS
+  const current = isGingham ? gingham : accent
+  const pick = isGingham ? setGingham : setAccent
   const [open, setOpen] = useState(false)
   const wrap = useRef(null)
   const btn = useRef(null)
   const panel = useRef(null)
   const id = useId()
-  const isPreset = PRESETS.some((p) => p.hex === accent)
+  const isPreset = (mode === 'gingham' ? GINGHAM_PRESETS : PRESETS).some((p) => p.hex === (mode === 'gingham' ? gingham : accent))
 
   useEffect(() => {
     if (!open) return undefined
@@ -65,14 +71,14 @@ export default function AppearanceMenu({ className = '', align = 'right' }) {
             ))}
           </div>
 
-          <div className="ap-label" id={`${id}-accent`}>Accent colour</div>
+          <div className="ap-label" id={`${id}-accent`}>{isGingham ? 'Gingham colour' : 'Accent colour'}</div>
           <div className="swatches" role="radiogroup" aria-labelledby={`${id}-accent`} onKeyDown={arrows}>
-            {PRESETS.map((p) => {
-              const on = p.hex === accent
+            {presets.map((p, i) => {
+              const on = p.hex === current
               return (
-                <button key={p.id} type="button" role="radio" aria-checked={on} tabIndex={on || (!isPreset && p.id === 'teal') ? 0 : -1}
-                  className={`swatch${on ? ' on' : ''}`} style={{ '--sw': p.hex }} title={p.name} aria-label={p.name}
-                  onClick={() => setAccent(p.hex)}>
+                <button key={p.id} type="button" role="radio" aria-checked={on} tabIndex={on || (!isPreset && i === 0) ? 0 : -1}
+                  className={`swatch${on ? ' on' : ''}${isGingham ? ' check' : ''}`} style={{ '--sw': p.hex }} title={p.name} aria-label={p.name}
+                  onClick={() => pick(p.hex)}>
                   {on && <Check size={13} strokeWidth={2.6} />}
                 </button>
               )
@@ -80,11 +86,12 @@ export default function AppearanceMenu({ className = '', align = 'right' }) {
           </div>
 
           <label className="ap-custom">
-            <span className={`swatch custom${!isPreset ? ' on' : ''}`} style={{ '--sw': accent }} aria-hidden="true">
+            <span className={`swatch custom${!isPreset ? ' on' : ''}${isGingham ? ' check' : ''}`} style={{ '--sw': current }} aria-hidden="true">
               {!isPreset && <Check size={13} strokeWidth={2.6} />}
             </span>
-            <span className="ap-custom-text">Custom colour <span className="mono">{accent}</span></span>
-            <input type="color" value={accent.toLowerCase()} onChange={(e) => setAccent(e.target.value)} aria-label="Custom accent colour" />
+            <span className="ap-custom-text">Custom colour <span className="mono">{current}</span></span>
+            <input type="color" value={current.toLowerCase()} onChange={(e) => pick(e.target.value)}
+              aria-label={isGingham ? 'Custom gingham colour' : 'Custom accent colour'} />
           </label>
 
           <button type="button" className="btn btn-ghost btn-sm btn-block ap-reset" onClick={reset} disabled={isDefault}>

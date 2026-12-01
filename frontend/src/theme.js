@@ -14,6 +14,20 @@
 export const STORAGE_KEY = 'lc-appearance'
 export const DEFAULT_ACCENT = '#0F8B8D'
 export const DEFAULT_MODE = 'system'
+export const DEFAULT_GINGHAM = '#255CB0'
+export const MODES_ALLOWED = ['light', 'dark', 'system', 'gingham']
+
+/** Gingham theme: a light scheme on a woven check page background, in any colour. */
+export const GINGHAM_PRESETS = [
+  { id: 'royal', name: 'Royal blue', hex: '#255CB0' },
+  { id: 'navy', name: 'Navy', hex: '#1F3A68' },
+  { id: 'sky', name: 'Sky blue', hex: '#4A90D9' },
+  { id: 'teal', name: 'Teal', hex: '#0F8B8D' },
+  { id: 'green', name: 'Green', hex: '#2E7D4F' },
+  { id: 'red', name: 'Red', hex: '#C62F2F' },
+  { id: 'pink', name: 'Pink', hex: '#D6558A' },
+  { id: 'black', name: 'Black', hex: '#2B2B2B' },
+]
 
 export const PRESETS = [
   { id: 'teal', name: 'Teal', hex: '#0F8B8D' },
@@ -124,32 +138,57 @@ export function deriveAccent(input, scheme) {
 export function systemScheme() {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
-export const resolveScheme = (mode, sysDark) => (mode === 'system' ? (sysDark ? 'dark' : 'light') : mode)
+export const resolveScheme = (mode, sysDark) =>
+  (mode === 'system' ? (sysDark ? 'dark' : 'light') : mode === 'gingham' ? 'light' : mode)
+/** In the Gingham theme the accent follows the gingham colour so buttons and checks match. */
+export const effectiveAccent = ({ mode, accent, gingham }) => (mode === 'gingham' ? gingham : accent)
 
 export function loadPrefs() {
   try {
     const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
     return {
-      mode: ['light', 'dark', 'system'].includes(p.mode) ? p.mode : DEFAULT_MODE,
+      mode: MODES_ALLOWED.includes(p.mode) ? p.mode : DEFAULT_MODE,
       accent: normalizeHex(p.accent) || DEFAULT_ACCENT,
+      gingham: normalizeHex(p.gingham) || DEFAULT_GINGHAM,
     }
   } catch {
-    return { mode: DEFAULT_MODE, accent: DEFAULT_ACCENT }
+    return { mode: DEFAULT_MODE, accent: DEFAULT_ACCENT, gingham: DEFAULT_GINGHAM }
   }
 }
 
 /** Persist prefs; the default (System + Teal) is stored as "nothing" so it keeps following the defaults. */
-export function savePrefs({ mode, accent }) {
+export function savePrefs(prefs) {
+  const { mode, accent, gingham } = prefs
   try {
-    if (mode === DEFAULT_MODE && accent === DEFAULT_ACCENT) { localStorage.removeItem(STORAGE_KEY); return }
+    if (mode === DEFAULT_MODE && accent === DEFAULT_ACCENT && gingham === DEFAULT_GINGHAM) { localStorage.removeItem(STORAGE_KEY); return }
+    const a = effectiveAccent(prefs)
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      mode, accent, vars: { light: deriveAccent(accent, 'light'), dark: deriveAccent(accent, 'dark') },
+      mode, accent, gingham,
+      vars: { light: deriveAccent(a, 'light'), dark: deriveAccent(a, 'dark') },
+      pattern: mode === 'gingham' ? ginghamVars(gingham) : null,
     }))
   } catch { /* storage unavailable: preference lasts for this session only */ }
 }
 
-export function applyTheme(scheme, accent) {
+/** Page-pattern variables for the Gingham theme, derived from one colour. */
+export function ginghamVars(input) {
+  const base = normalizeHex(input) || DEFAULT_GINGHAM
+  const [h, s, l] = rgbToHsl(hexToRgb(base))
+  return {
+    '--gingham': base,
+    '--gingham-stripe': rgba(base, 0.55),
+    '--gingham-deep': hsl(h, Math.min(s, 0.7), Math.min(l, 0.2)),
+  }
+}
+
+export function applyTheme(scheme, accent, gingham = null) {
   const d = document.documentElement
+  if (gingham) {
+    d.setAttribute('data-pattern', 'gingham')
+    Object.entries(ginghamVars(gingham)).forEach(([k, v]) => d.style.setProperty(k, v))
+  } else {
+    d.removeAttribute('data-pattern')
+  }
   d.setAttribute('data-theme', scheme)
   d.style.colorScheme = scheme
   const vars = deriveAccent(accent, scheme)

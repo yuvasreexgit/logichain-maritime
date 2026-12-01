@@ -84,7 +84,7 @@ export default function ShipmentDetail() {
   }
 
   if (loading && !s) return <Loading label="Loading shipment…" />
-  if (error && !s) return (<><Link to="/shipments" className="row small" style={{ gap: 4, marginBottom: 14 }}><ArrowLeft size={14} /> All shipments</Link><ErrorBanner error={error} onRetry={reload} /></>)
+  if (error && !s) return (<><Link to="/shipments" className="row small back-link" style={{ gap: 4, marginBottom: 14 }}><ArrowLeft size={14} /> All shipments</Link><ErrorBanner error={error} onRetry={reload} /></>)
   if (!s) return null
 
   // merge events + transfers into one chronological timeline
@@ -99,7 +99,7 @@ export default function ShipmentDetail() {
 
   return (
     <>
-      <Link to="/shipments" className="row small" style={{ gap: 4, marginBottom: 14 }}><ArrowLeft size={14} /> All shipments</Link>
+      <Link to="/shipments" className="row small back-link" style={{ gap: 4, marginBottom: 14 }}><ArrowLeft size={14} /> All shipments</Link>
       <div className="page-head">
         <div>
           <h1 className="row" style={{ gap: 10 }}>{s.ebl_number} <StatusPill status={s.status} /></h1>
