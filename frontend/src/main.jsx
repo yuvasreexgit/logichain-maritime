@@ -16,6 +16,8 @@ import RoutesPage from './pages/RoutesPage'
 import Forecast from './pages/Forecast'
 import Ledger from './pages/Ledger'
 import Inventory from './pages/Inventory'
+import Track from './pages/Track'
+import Reports from './pages/Reports'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -24,6 +26,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/track" element={<Track />} />
+          <Route path="/track/:ebl" element={<Track />} />
           <Route element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="fleet" element={<Fleet />} />
@@ -34,6 +38,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="forecast" element={<Forecast />} />
             <Route path="inventory" element={<Inventory />} />
             <Route path="ledger" element={<Ledger />} />
+            <Route path="reports" element={<Reports />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
