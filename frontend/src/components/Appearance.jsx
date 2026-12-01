@@ -15,7 +15,7 @@ const MODES = [
  * and reset. Closes on Escape or a click outside, and hands focus back to the button.
  */
 export default function AppearanceMenu({ className = '', align = 'right' }) {
-  const { mode, setMode, accent, setAccent, gingham, setGingham, reset, isDefault } = useTheme()
+  const { mode, setMode, accent, setAccent, gingham, setGingham, ships, setShips, reset, isDefault } = useTheme()
   const isGingham = mode === 'gingham'
   // In the Gingham theme the swatches pick the check colour (the accent follows it); otherwise the accent.
   const presets = isGingham ? GINGHAM_PRESETS : PRESETS
@@ -93,6 +93,14 @@ export default function AppearanceMenu({ className = '', align = 'right' }) {
             <input type="color" value={current.toLowerCase()} onChange={(e) => pick(e.target.value)}
               aria-label={isGingham ? 'Custom gingham colour' : 'Custom accent colour'} />
           </label>
+
+          <button type="button" role="switch" aria-checked={ships} className="ap-switch" onClick={() => setShips(!ships)}>
+            <span className="ap-switch-text">
+              <b>Ship animations</b>
+              <span>Voyage route, sea of ships, custody chain motion</span>
+            </span>
+            <span className={`ap-toggle${ships ? ' on' : ''}`} aria-hidden="true"><i /></span>
+          </button>
 
           <button type="button" className="btn btn-ghost btn-sm btn-block ap-reset" onClick={reset} disabled={isDefault}>
             <RotateCcw size={13} /> Reset to default

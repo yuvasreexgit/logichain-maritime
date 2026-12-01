@@ -8,6 +8,7 @@ import { useAuth } from '../auth'
 import { useFetch, fmt, fmtDate, shortHash, STATUS_LABELS, SHIPMENT_STATUSES } from '../utils'
 import { Card, ErrorBanner, Loading, StatusPill } from '../components/ui'
 import VerifyStamp from '../components/Stamp'
+import CustodyChain from '../components/CustodyChain'
 
 function Hash({ value, n = 8 }) {
   if (!value) return <span className="faint">—</span>
@@ -187,6 +188,8 @@ export default function ShipmentDetail() {
         </div>
 
         <div className="stack">
+          <CustodyChain shipment={s} verify={verify} />
+
           <Card title="Chain of custody" icon={History} actions={<span className="badge b-gray">{timeline.length} on-chain records</span>}>
             {!timeline.length ? <div className="faint small">No events yet.</div> : (
               <div className="timeline">

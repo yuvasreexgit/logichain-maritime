@@ -5,6 +5,9 @@ import {
 import { useAuth } from '../auth'
 import { ShipLogo, WaveLayer, MiniShip } from './Ships'
 import AppearanceMenu from './Appearance'
+import VoyageScroll from './VoyageScroll'
+import SeaOfShips from './SeaOfShips'
+import { useTheme } from '../ThemeContext'
 import { useFetch, fmt } from '../utils'
 
 /** Live ledger status pill (read-only poll of the public chain status endpoint). */
@@ -48,9 +51,10 @@ export default function Layout() {
   const navigate = useNavigate()
   const base = '/' + (loc.pathname.split('/')[1] || '')
   const title = TITLES[base] || 'LogiChain AI'
+  const { ships } = useTheme()
 
   return (
-    <div className="app">
+    <div className={`app${ships ? ' ships-on' : ''}`}>
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-logo"><ShipLogo size={34} /></div>
@@ -118,7 +122,9 @@ export default function Layout() {
             )}
           </div>
         </header>
+        {ships && <SeaOfShips />}
         <main className="content"><Outlet /></main>
+        {ships && <VoyageScroll />}
       </div>
     </div>
   )

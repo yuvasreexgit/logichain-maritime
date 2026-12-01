@@ -317,3 +317,188 @@
 .ms { fill: var(--mini-house); }
 .mb { fill: var(--accent); }
 .mb-2 { fill: var(--mini-house); }
+
+/* ==========================================================================
+   Ship animations (toggle: Appearance > "Ship animations"; reduced motion = still)
+   1 voyage scroll  -  3 the page is the sea  -  4 custody chain
+   ========================================================================== */
+/* ---------------------------------------------------------------- tiny ships: paint */
+:root {
+  --tsh-hull: #14233A;
+  --tsh-house: #46566B;
+  --tsh-win: #C9D3DE;
+  --tsh-sail: #E6EAF0;
+  --tsh-sail-edge: #14233A;
+  --tsh-red: #C8423B;
+  --tsh-blue: #1F6FB2;
+  --tsh-amber: #F2C14E;
+  --sea-ship-opacity: .42;
+  --sea-wave: rgba(20, 35, 58, .07);
+  --vs-route: rgba(20, 35, 58, .3);
+}
+:root[data-theme="dark"] {
+  --tsh-hull: #8CA0BA;
+  --tsh-house: #5E7088;
+  --tsh-win: #1B2633;
+  --tsh-sail: #C3CEDB;
+  --tsh-sail-edge: #8CA0BA;
+  --tsh-red: #D0665E;
+  --tsh-blue: #5B97CF;
+  --tsh-amber: #E6C066;
+  --sea-ship-opacity: .45;
+  --sea-wave: rgba(230, 236, 236, .05);
+  --vs-route: rgba(230, 236, 236, .36);
+}
+.tsh { display: block; overflow: visible; }
+.tsh-hull { fill: var(--tsh-hull); }
+.tsh-house { fill: var(--tsh-house); }
+.tsh-win { fill: var(--tsh-win); }
+.tsh-win-row { stroke: var(--tsh-hull); fill: none; opacity: .55; }
+.tsh-sail { fill: var(--tsh-sail); stroke: var(--tsh-sail-edge); stroke-width: .5; }
+.tsh-mast { stroke: var(--tsh-hull); }
+.tsh-c1 { fill: var(--accent); }
+.tsh-c2 { fill: var(--tsh-red); }
+.tsh-c3 { fill: var(--tsh-blue); }
+.tsh-c4 { fill: var(--tsh-amber); }
+.tsh-c1-s { stroke: var(--accent); fill: none; }
+.tsh-c2-s { stroke: var(--tsh-red); fill: none; }
+
+/* Appearance popover: the on/off switch */
+.ap-switch {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; padding: 8px 10px; text-align: left;
+  border: 1px solid var(--line); border-radius: 9px; background: none; font: inherit; color: var(--text-2); cursor: pointer;
+}
+.ap-switch:hover { border-color: var(--line-2); background: var(--surface-2); }
+.ap-switch-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ap-switch-text b { font-size: 12.5px; font-weight: 500; color: var(--text); }
+.ap-switch-text span { font-size: 11px; color: var(--text-3); line-height: 1.35; }
+.ap-toggle { position: relative; width: 30px; height: 18px; flex-shrink: 0; border-radius: 99px; background: var(--line-2); transition: background .2s var(--ease); }
+.ap-toggle i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .2s var(--ease); }
+.ap-toggle.on { background: var(--accent); }
+.ap-toggle.on i { transform: translateX(12px); }
+
+/* content sits above the sea layer; a modal inside the page still covers the whole shell */
+.app.ships-on .content { position: relative; z-index: 1; }
+.app.ships-on .content:has(.modal-backdrop) { z-index: 2000; }
+
+/* ---------------------------------------------------------------- 3: the page is the sea */
+.sea-layer {
+  position: fixed; top: 60px; bottom: 0; left: var(--sidebar-w); right: 0; z-index: 0;
+  pointer-events: none; overflow: hidden; overflow: clip;
+}
+.sea-waves { position: absolute; inset: 0; }
+.sea-waves path { fill: none; stroke: var(--sea-wave); stroke-width: 1.1; stroke-linecap: round; }
+.sea-mover {
+  position: absolute; left: 0; width: 100%; height: 0;
+  animation: sea-cross 40s linear infinite; will-change: transform;
+}
+.sea-mover.west { animation-direction: reverse; }
+.sea-ship { position: absolute; left: -44px; bottom: 0; opacity: var(--sea-ship-opacity); animation: sea-bob 3.6s ease-in-out infinite alternate; transform-origin: 50% 80%; }
+.sea-mover.west .sea-ship .tsh { transform: scaleX(-1); }
+@keyframes sea-cross { from { transform: translateX(0); } to { transform: translateX(calc(100% + 88px)); } }
+@keyframes sea-bob { from { transform: translateY(-.6px) rotate(-1.8deg); } to { transform: translateY(.7px) rotate(1.4deg); } }
+.sea-layer.paused .sea-mover, .sea-layer.paused .sea-ship { animation-play-state: paused; }
+.sea-layer.still .sea-mover { animation: none; transform: translateX(calc((100% + 88px) * var(--at))); }
+.sea-layer.still .sea-ship { animation: none; }
+/* gingham: no wave lines (the check is texture enough), fewer ships, drawn stronger with a white halo */
+:root[data-pattern="gingham"] .sea-ship { opacity: .9; filter: drop-shadow(0 0 .8px #FFFFFF) drop-shadow(0 0 .8px #FFFFFF); }
+@media (max-width: 900px) { .sea-layer { left: 72px; } }
+
+/* ---------------------------------------------------------------- 1: voyage scroll */
+.voyage-scroll { position: fixed; top: 76px; right: 14px; width: 60px; z-index: 2; pointer-events: none; display: none; }
+@media (min-width: 1100px) {
+  .voyage-scroll { display: block; }
+  .app.ships-on .content { padding-right: 96px; }
+}
+.vs-route { position: absolute; left: 0; top: 0; overflow: visible; }
+/* on the gingham check the chart lane gets its own solid strip (like the cards) so the route reads */
+:root[data-pattern="gingham"] .voyage-scroll::before {
+  content: ''; position: absolute; left: -2px; right: -2px; top: -14px; bottom: -10px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-1);
+}
+.vs-path { fill: none; stroke: var(--vs-route); stroke-width: 1.4; stroke-dasharray: .1 5; stroke-linecap: round; }
+.vs-pier { stroke: var(--text-4); stroke-width: 2.4; stroke-linecap: round; }
+.vs-buoy-red { fill: var(--tsh-red); }
+.vs-buoy-green { fill: #2E8B57; }
+:root[data-theme="dark"] .vs-buoy-green { fill: #5FB98B; }
+.vs-buoy-base { stroke: var(--tsh-hull); stroke-width: 1.2; stroke-linecap: round; }
+.vs-buoy-bob { animation: vs-buoy 3.4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes vs-buoy { from { transform: rotate(-7deg); } to { transform: rotate(7deg) translateY(.6px); } }
+.vs-lh-tower { fill: var(--tsh-hull); }
+.vs-lh-band { fill: var(--tsh-red); }
+.vs-lh-lamp { fill: var(--tsh-amber); }
+.vs-lh-roof { fill: var(--tsh-hull); }
+.vs-rock { fill: var(--tsh-house); opacity: .7; }
+.vs-beam path { fill: var(--tsh-amber); opacity: .45; }
+.vs-beam { transition: opacity .25s linear; }
+.vs-quay { fill: var(--tsh-house); }
+.vs-bollard { stroke: var(--tsh-hull); stroke-width: 1.6; stroke-linecap: round; }
+.vs-crane { fill: none; stroke: var(--tsh-house); stroke-width: 1.3; stroke-linejoin: round; }
+.vs-ship { position: absolute; left: -15px; top: -9.5px; width: 30px; height: 12px; transform-origin: 15px 9.5px; will-change: transform; }
+.vs-flip { position: relative; width: 100%; height: 100%; }
+.vs-bob { animation: vs-bob 2.8s ease-in-out infinite alternate; transform-origin: 50% 80%; }
+@keyframes vs-bob { from { transform: translateY(-.8px) rotate(-2.2deg); } to { transform: translateY(.8px) rotate(1.8deg); } }
+.vs-puff { position: absolute; left: 3px; top: -10px; width: 12px; height: 12px; opacity: 0; transition: opacity .3s; }
+.vs-puff i { position: absolute; left: 2px; bottom: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--ill-smoke-c); opacity: 0; }
+.voyage-scroll[data-docked="quay"] .vs-puff { opacity: 1; }
+.voyage-scroll[data-docked="quay"] .vs-puff i { animation: vs-puff 2.6s ease-out infinite; }
+.voyage-scroll[data-docked="quay"] .vs-puff i:nth-child(2) { animation-delay: .8s; }
+.voyage-scroll[data-docked="quay"] .vs-puff i:nth-child(3) { animation-delay: 1.6s; }
+@keyframes vs-puff {
+  0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+  20% { opacity: .55; }
+  100% { opacity: 0; transform: translate(-6px, -12px) scale(1.7); }
+}
+.voyage-scroll[data-docked="quay"] .vs-bob, .voyage-scroll[data-docked="top"] .vs-bob { animation-duration: 4.4s; }
+.voyage-scroll.still .vs-bob, .voyage-scroll.still .vs-buoy-bob { animation: none; }
+.voyage-scroll.still[data-docked="quay"] .vs-puff i { animation: none; opacity: .4; }
+.voyage-scroll.still[data-docked="quay"] .vs-puff i:nth-child(2) { transform: translate(-3px, -6px) scale(1.2); opacity: .25; }
+.voyage-scroll.still[data-docked="quay"] .vs-puff i:nth-child(3) { display: none; }
+/* the card the ship is passing gives a little nod */
+.app.ships-on .content .card { transition: transform .45s var(--ease), box-shadow .45s var(--ease); }
+.app.ships-on .content .card.vs-pop { transform: scale(1.01); box-shadow: var(--shadow-1), 0 0 0 1px var(--accent-line); }
+
+/* ---------------------------------------------------------------- 4: custody chain */
+.cc-scroll { overflow-x: auto; margin: -4px -4px 0; padding: 4px 4px 2px; }
+.cc-row { position: relative; display: flex; align-items: flex-start; width: max-content; min-width: 100%; padding: 14px 6px 4px; }
+/* the sea line the convoy sails on */
+.cc-row::before { content: ''; position: absolute; left: 0; right: 0; top: 37px; height: 1px; background: var(--line-2); }
+.cc-step { position: relative; width: 78px; flex-shrink: 0; display: grid; justify-items: center; text-align: center; }
+.cc-ship { height: 26px; display: flex; align-items: flex-end; transition: transform 1.1s cubic-bezier(.3, .8, .3, 1), opacity .6s; transform-origin: 50% 90%; }
+.cc-bob { animation: cc-bob 3.4s ease-in-out infinite alternate; transform-origin: 50% 85%; }
+@keyframes cc-bob { from { transform: translateY(-.6px) rotate(-1.5deg); } to { transform: translateY(.6px) rotate(1.3deg); } }
+.cc-label { margin-top: 9px; font-size: 11.5px; font-weight: 600; color: var(--text); line-height: 1.25; max-width: 76px; }
+.cc-sub { font-size: 11px; color: var(--text-3); max-width: 76px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-flag { opacity: 0; transform: scale(.2); transform-box: fill-box; transform-origin: 0% 100%; transition: opacity .3s .5s, transform .45s cubic-bezier(.3, 1.6, .5, 1) .5s; }
+.cc-flag-pole { stroke: var(--tsh-hull); }
+.cc-flag-cloth { fill: var(--danger); }
+.cc-step.adrift .cc-ship { transform: translate(7px, 6px) rotate(-9deg); opacity: .88; }
+.cc-step.adrift .cc-bob { animation: cc-drift 3.8s ease-in-out infinite alternate; }
+@keyframes cc-drift { from { transform: translate(-1.5px, -.6px) rotate(-2.5deg); } to { transform: translate(2px, .8px) rotate(2deg); } }
+.cc-step.adrift .cc-flag { opacity: 1; transform: none; }
+.cc-step.adrift .cc-label { color: var(--danger); }
+/* links */
+.cc-link { position: relative; width: 22px; flex-shrink: 0; height: 26px; }
+.cc-link > svg { position: absolute; left: -17px; top: 15px; overflow: visible; }
+.cc-half ellipse, .cc-half path { fill: none; stroke: var(--text-4); stroke-width: 1.5; stroke-linecap: round;
+  transition: stroke .5s ease calc(var(--i) * 140ms); }
+.cc-half { transform-box: view-box; transition: transform .7s cubic-bezier(.3, 1.6, .45, 1); }
+.cc-half-l { transform-origin: 2px 7px; }
+.cc-half-r { transform-origin: 54px 7px; }
+.cc-link.ok .cc-half ellipse, .cc-link.ok .cc-half path { stroke: var(--success); }
+.cc-link.broken .cc-half ellipse, .cc-link.broken .cc-half path { stroke: var(--danger); transition-delay: 0s; }
+.cc-link.broken .cc-half-l { transform: translate(-3px, 2px) rotate(-26deg); }
+.cc-link.broken .cc-half-r { transform: translate(4px, 3px) rotate(24deg); }
+.cc-check { position: absolute; left: 50%; top: -4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--success); color: var(--surface);
+  opacity: 0; transform: scale(.3); transition: opacity .3s ease, transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+.cc-link.ok .cc-check { opacity: 1; transform: none; transition-delay: calc(var(--i) * 140ms + 200ms); }
+.cc-note { margin-top: 8px; }
+/* static: same states, no motion */
+.cc-still .cc-bob, .cc-still .cc-step.adrift .cc-bob { animation: none; }
+.cc-still .cc-ship, .cc-still .cc-half, .cc-still .cc-half ellipse, .cc-still .cc-half path, .cc-still .cc-check, .cc-still .cc-flag { transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sea-mover { animation: none !important; transform: translateX(calc((100% + 88px) * var(--at))) !important; }
+  .app.ships-on .content .card.vs-pop { transform: none; }
+}

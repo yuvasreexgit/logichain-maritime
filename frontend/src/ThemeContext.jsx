@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import {
-  applyTheme, DEFAULT_ACCENT, DEFAULT_GINGHAM, DEFAULT_MODE, effectiveAccent, loadPrefs, normalizeHex, readTokens,
-  resolveScheme, savePrefs,
+  applyTheme, DEFAULT_ACCENT, DEFAULT_GINGHAM, DEFAULT_MODE, DEFAULT_SHIPS, effectiveAccent, isDefaultPrefs, loadPrefs,
+  normalizeHex, readTokens, resolveScheme, savePrefs,
 } from './theme'
 
 const ThemeCtx = createContext(null)
@@ -36,12 +36,14 @@ export function ThemeProvider({ children }) {
   const setMode = useCallback((mode) => setPrefs((p) => ({ ...p, mode })), [])
   const setAccent = useCallback((hex) => { const h = normalizeHex(hex); if (h) setPrefs((p) => ({ ...p, accent: h })) }, [])
   const setGingham = useCallback((hex) => { const h = normalizeHex(hex); if (h) setPrefs((p) => ({ ...p, gingham: h })) }, [])
-  const reset = useCallback(() => setPrefs({ mode: DEFAULT_MODE, accent: DEFAULT_ACCENT, gingham: DEFAULT_GINGHAM }), [])
+  const setShips = useCallback((on) => setPrefs((p) => ({ ...p, ships: !!on })), [])
+  const reset = useCallback(() => setPrefs({ mode: DEFAULT_MODE, accent: DEFAULT_ACCENT, gingham: DEFAULT_GINGHAM, ships: DEFAULT_SHIPS }), [])
 
   const value = useMemo(() => ({
-    mode: prefs.mode, scheme, accent: prefs.accent, gingham: prefs.gingham, tokens, setMode, setAccent, setGingham, reset,
-    isDefault: prefs.mode === DEFAULT_MODE && prefs.accent === DEFAULT_ACCENT && prefs.gingham === DEFAULT_GINGHAM,
-  }), [prefs, scheme, tokens, setMode, setAccent, setGingham, reset])
+    mode: prefs.mode, scheme, accent: prefs.accent, gingham: prefs.gingham, ships: prefs.ships, tokens,
+    setMode, setAccent, setGingham, setShips, reset,
+    isDefault: isDefaultPrefs(prefs),
+  }), [prefs, scheme, tokens, setMode, setAccent, setGingham, setShips, reset])
 
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>
 }

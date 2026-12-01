@@ -15,6 +15,7 @@ export const STORAGE_KEY = 'lc-appearance'
 export const DEFAULT_ACCENT = '#0F8B8D'
 export const DEFAULT_MODE = 'system'
 export const DEFAULT_GINGHAM = '#255CB0'
+export const DEFAULT_SHIPS = true
 export const MODES_ALLOWED = ['light', 'dark', 'system', 'gingham']
 
 /** Gingham theme: a light scheme on a woven check page background, in any colour. */
@@ -150,25 +151,29 @@ export function loadPrefs() {
       mode: MODES_ALLOWED.includes(p.mode) ? p.mode : DEFAULT_MODE,
       accent: normalizeHex(p.accent) || DEFAULT_ACCENT,
       gingham: normalizeHex(p.gingham) || DEFAULT_GINGHAM,
+      ships: p.ships !== false, // older saved prefs have no flag: ship animations default ON
     }
   } catch {
-    return { mode: DEFAULT_MODE, accent: DEFAULT_ACCENT, gingham: DEFAULT_GINGHAM }
+    return { mode: DEFAULT_MODE, accent: DEFAULT_ACCENT, gingham: DEFAULT_GINGHAM, ships: DEFAULT_SHIPS }
   }
 }
 
-/** Persist prefs; the default (System + Teal) is stored as "nothing" so it keeps following the defaults. */
+/** Persist prefs; the default (System + Teal + ships on) is stored as "nothing" so it keeps following the defaults. */
 export function savePrefs(prefs) {
-  const { mode, accent, gingham } = prefs
+  const { mode, accent, gingham, ships = DEFAULT_SHIPS } = prefs
   try {
-    if (mode === DEFAULT_MODE && accent === DEFAULT_ACCENT && gingham === DEFAULT_GINGHAM) { localStorage.removeItem(STORAGE_KEY); return }
+    if (isDefaultPrefs(prefs)) { localStorage.removeItem(STORAGE_KEY); return }
     const a = effectiveAccent(prefs)
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      mode, accent, gingham,
+      mode, accent, gingham, ships,
       vars: { light: deriveAccent(a, 'light'), dark: deriveAccent(a, 'dark') },
       pattern: mode === 'gingham' ? ginghamVars(gingham) : null,
     }))
   } catch { /* storage unavailable: preference lasts for this session only */ }
 }
+
+export const isDefaultPrefs = ({ mode, accent, gingham, ships = DEFAULT_SHIPS }) =>
+  mode === DEFAULT_MODE && accent === DEFAULT_ACCENT && gingham === DEFAULT_GINGHAM && ships === DEFAULT_SHIPS
 
 /** Page-pattern variables for the Gingham theme, derived from one colour. */
 export function ginghamVars(input) {
