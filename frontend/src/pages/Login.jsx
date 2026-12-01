@@ -25,7 +25,7 @@ const ROLES = [
 ]
 
 const NOTES = {
-  google: <>Google sign-in isn't configured on this server yet — set <code>GOOGLE_CLIENT_ID</code> (see README).</>,
+  google: <>Google sign-in isn't switched on yet. Please sign in with your email, or pick a demo account below.</>,
   soon: <>Coming soon — use email or Google.</>,
   reset: <>Ask your LogiChain administrator to reset it.</>,
 }
@@ -256,12 +256,6 @@ export default function Login() {
                   <span className="social-ico"><GoogleIcon /></span>Continue with Google
                 </button>
               )}
-            <button type="button" className="social-btn" onClick={() => setNote({ where: 'social', key: 'soon' })}>
-              <span className="social-ico"><FacebookIcon /></span>Continue with Facebook
-            </button>
-            <button type="button" className="social-btn" onClick={() => setNote({ where: 'social', key: 'soon' })}>
-              <span className="social-ico"><AppleIcon /></span>Continue with Apple
-            </button>
           </div>
           {note?.where === 'social' && <Note>{NOTES[note.key]}</Note>}
 
