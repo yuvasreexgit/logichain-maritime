@@ -793,6 +793,10 @@ a.stat-box:hover { border-color: var(--accent-line); background: var(--accent-so
 .float-input:focus + label, .float-input:not(:placeholder-shown) + label, .float-field label.floated {
   top: 7px; font-size: 11.5px; color: var(--text-3); font-weight: 500;
 }
+/* Browser autofill fills the box before the page sees a value (:placeholder-shown stays true), so float
+   the label for autofilled fields too. Separate rules: an unknown pseudo-class would drop a whole list. */
+.float-input:-webkit-autofill + label { top: 7px; font-size: 11.5px; color: var(--text-3); font-weight: 500; }
+.float-input:autofill + label { top: 7px; font-size: 11.5px; color: var(--text-3); font-weight: 500; }
 .float-input:focus + label { color: var(--accent-text); }
 .float-select { appearance: none; cursor: pointer; padding-right: 38px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%23808B8F' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
