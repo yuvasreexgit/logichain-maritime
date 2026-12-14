@@ -1,0 +1,22 @@
+# Render Blueprint: the FastAPI backend as a free web service.
+# Render dashboard -> New -> Blueprint -> pick this GitHub repo.
+services:
+  - type: web
+    name: logichain-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.4
+      - key: CHAIN_MODE          # no Ethereum node in the cloud: hash-chained simulated ledger
+        value: simulated
+      - key: LIVE_DATA
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://logichain-maritime.vercel.app
