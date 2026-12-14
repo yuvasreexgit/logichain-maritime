@@ -219,13 +219,22 @@ function VesselMarker({ v, selected, onVesselClick, glide }) {
       zIndexOffset={selected ? 1000 : 0}
       eventHandlers={onVesselClick ? { click: () => onVesselClick(v) } : undefined}
     >
-      <Popup>
-        <b>{v.name}</b> <span className="faint mono">IMO {v.imo}</span><br />
-        {v.origin} → {v.destination} · {STATUS_LABELS[v.status] || v.status}<br />
-        {fmt(v.speed_kn, 1)} kn · hdg {fmt(v.heading)}°<br />
-        ETA (pred.): {fmtDate(v.eta_predicted)}<br />
-        Predicted delay: <b style={{ color }}>{fmt(v.predicted_delay_h, 1)} h</b>
-      </Popup>
+      {v.mmsi ? (
+        <Popup>
+          <b>{v.name}</b> <span className="faint mono">MMSI {v.mmsi}</span><br />
+          {v.ship_type} · {v.nav_status}<br />
+          {fmt(v.speed_kn, 1)} kn · hdg {fmt(v.heading)}°{v.destination ? ` · to ${v.destination}` : ''}<br />
+          <span className="faint">Live AIS · {fmtDate(v.updated_at)}</span>
+        </Popup>
+      ) : (
+        <Popup>
+          <b>{v.name}</b> <span className="faint mono">IMO {v.imo}</span><br />
+          {v.origin} → {v.destination} · {STATUS_LABELS[v.status] || v.status}<br />
+          {fmt(v.speed_kn, 1)} kn · hdg {fmt(v.heading)}°<br />
+          ETA (pred.): {fmtDate(v.eta_predicted)}<br />
+          Predicted delay: <b style={{ color }}>{fmt(v.predicted_delay_h, 1)} h</b>
+        </Popup>
+      )}
     </Marker>
   )
 }

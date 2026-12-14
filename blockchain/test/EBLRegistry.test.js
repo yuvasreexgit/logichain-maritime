@@ -61,4 +61,20 @@ describe("EBLRegistry", function () {
     await expect(registry.connect(carrier).recordEvent(1, 7, docHash, "Rotterdam"))
       .to.be.revertedWithCustomError(registry, "EblClosed");
   });
+  it("custody status only moves forward (except leaving a transshipment port)", async () => {
+    await registry.connect(shipper).issue("LCAI-EBL-TEST-0001", docHash, shipper.address);
+    const h = ethers.keccak256(ethers.toUtf8Bytes("x"));
+    await registry.connect(carrier).recordEvent(1, 3, h, "at sea");        // in transit
+    await registry.connect(carrier).recordEvent(1, 4, h, "Colombo");       // transshipment
+    await registry.connect(carrier).recordEvent(1, 3, h, "at sea again");  // allowed: 4 -> 3
+    await registry.connect(carrier).recordEvent(1, 5, h, "Rotterdam");     // discharged
+    await expect(registry.connect(carrier).recordEvent(1, 0, h, "back to booked?"))
+      .to.be.revertedWithCustomError(registry, "InvalidStatus");
+  });
+
+  it("rejects a title transfer to the zero address", async () => {
+    await registry.connect(shipper).issue("LCAI-EBL-TEST-0001", docHash, shipper.address);
+    await expect(registry.connect(shipper).transferTitle(1, ethers.ZeroAddress))
+      .to.be.revertedWithCustomError(registry, "ZeroAddress");
+  });
 });

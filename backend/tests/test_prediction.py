@@ -23,8 +23,8 @@ def test_predict_shape(client):
         assert k in p, k
     assert p["delay_risk"] in {"low", "medium", "high"}
     assert p["delay_risk"] == eta_model.risk_level(p["predicted_delay_h"])
-    assert p["inputs_used"] == {"weather_severity": 0.4, "origin_congestion": 0.5, "dest_congestion": 0.3,
-                                "month": 12}
+    assert p["inputs_used"] == {"weather_severity": 0.4, "weather_source": "entered by user", "live_weather": None,
+                                "origin_congestion": 0.5, "dest_congestion": 0.3, "month": 12}
     assert 4000 < p["distance_nm"] < 12000
     assert 8 < p["scheduled_transit_days"] < 40
     sched, pred = (datetime.fromisoformat(p[k]) for k in ("eta_scheduled", "eta_predicted"))

@@ -16,3 +16,4 @@ backend/ml/data/ais_real/
 
 # Uploaded Bill of Lading PDFs
 backend/uploads/
+backend/*.egg-info/

@@ -13,6 +13,8 @@ from .routers.auth_ext import router as auth_router
 from .routers.inventory import router as inventory_router
 from .routers.documents import router as documents_router
 from .routers.insights import router as insights_router
+from .routers.live import router as live_router
+from .routers.predict_real import router as predict_real_router
 from .seed import seed
 from .services import demand, eta_model, ledger, routing
 
@@ -58,6 +60,8 @@ app.include_router(auth_router)
 app.include_router(inventory_router)
 app.include_router(documents_router)
 app.include_router(insights_router)
+app.include_router(live_router)
+app.include_router(predict_real_router)
 
 
 @app.get("/api/health", tags=["meta"])

@@ -317,6 +317,58 @@ export default function Inventory() {
           </div>
         )}
       </Card>
+
+      <RealEmpties />
     </>
+  )
+}
+
+const fmtMonth = (iso) => new Date(iso).toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' })
+
+/** Real-world evidence for this module: monthly empty-container flows at LA and Long Beach (public port statistics). */
+function RealEmpties() {
+  const r = useFetch('/inventory/real-empties', { params: { months: 36 } })
+  const { GRID, AXIS, TOOLTIP, LEGEND, SERIES } = useChartTheme()
+  const [port, setPort] = useState('USLAX')
+  const p = r.data?.ports?.find((x) => x.port === port) || r.data?.ports?.[0]
+  const l = p?.last12
+  return (
+    <Card
+      title="Real empty-container imbalance · San Pedro Bay ports"
+      icon={Scale}
+      className="mt"
+      actions={
+        <div className="tabs">
+          {(r.data?.ports || []).map((x) => (
+            <button key={x.port} className={`tab ${p?.port === x.port ? 'active' : ''}`} onClick={() => setPort(x.port)}>{x.name}</button>
+          ))}
+        </div>
+      }
+    >
+      <ErrorBanner error={r.error} onRetry={r.reload} />
+      {r.loading && !r.data ? <Loading /> : !p ? <Empty>No real data</Empty> : (
+        <>
+          <p className="small" style={{ marginTop: 0, lineHeight: 1.6 }}>
+            <span className="badge b-green">Real data</span>{' '}
+            In the last 12 months <b>{fmt(l.loaded_imports_teu)} TEU arrived full</b> at {p.name} but only{' '}
+            <b>{fmt(l.loaded_exports_teu)} TEU left full</b>. <b>{Math.round(l.empty_share_of_exports * 100)}% of all outgoing containers left empty</b>{' '}
+            ({fmt(l.empty_exports_teu)} TEU). This is the imbalance the repositioning optimizer above is built to manage.
+          </p>
+          <ResponsiveContainer width="100%" height={260}>
+            <ComposedChart data={p.monthly} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+              <CartesianGrid {...GRID} />
+              <XAxis dataKey="month" {...AXIS} tickFormatter={fmtMonth} minTickGap={24} />
+              <YAxis {...AXIS} axisLine={false} tickFormatter={(v) => fmt(v)} />
+              <Tooltip {...TOOLTIP} labelFormatter={fmtMonth} formatter={(v, n) => [`${fmt(v)} TEU`, n]} />
+              <Legend {...LEGEND} />
+              <Area dataKey="loaded_imports" name="Arrived full (loaded imports)" stroke={SERIES.accent} fill={SERIES.accent} fillOpacity={0.08} strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line dataKey="empty_exports" name="Left empty (empty exports)" stroke={SERIES.violet} strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line dataKey="loaded_exports" name="Left full (loaded exports)" stroke={SERIES.muted} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+            </ComposedChart>
+          </ResponsiveContainer>
+          <div className="small faint">Source: {p.source}. Latest month {fmtMonth(p.last_month)}.</div>
+        </>
+      )}
+    </Card>
   )
 }

@@ -151,13 +151,13 @@ def _get_ship(db, sid) -> Shipment:
 
 
 @router.get("/shipments", tags=["shipments"])
-def list_shipments(db: Session = Depends(get_db)):
+def list_shipments(db: Session = Depends(get_db), user: User = Depends(current_user)):
     states = {s["id"]: s for s in _states(db)}
     return [ship_out(s, states.get(s.vessel_id)) for s in db.scalars(select(Shipment).order_by(Shipment.id.desc())).all()]
 
 
 @router.get("/shipments/{sid}", tags=["shipments"])
-def get_shipment(sid: int, db: Session = Depends(get_db)):
+def get_shipment(sid: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
     s = _get_ship(db, sid)
     st = fleet.fleet_states([s.vessel])[0] if s.vessel else None
     out = ship_out(s, st)

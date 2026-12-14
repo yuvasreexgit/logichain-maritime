@@ -1,9 +1,9 @@
-import { useState } from 'react'
-import { Route as RouteIcon, Navigation, Waypoints, Fuel, Sparkles, MapPin, Star } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Route as RouteIcon, Navigation, Waypoints, Fuel, Sparkles, MapPin, Star, Waves } from 'lucide-react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
 import api from '../api'
 import { useFetch, fmt, fmtUsd } from '../utils'
-import { Card, ErrorBanner, Empty, PortSelect } from '../components/ui'
+import { Card, ErrorBanner, Empty, Loading, PortSelect } from '../components/ui'
 import WorldMap from '../components/WorldMap'
 import { useChartTheme } from '../chartTheme'
 
@@ -11,6 +11,59 @@ const AVOIDS = [
   { key: 'suez', label: 'Suez Canal' }, { key: 'panama', label: 'Panama Canal' },
   { key: 'red_sea', label: 'Red Sea (security)' }, { key: 'malacca', label: 'Strait of Malacca' },
 ]
+
+const RISK_TEXT = { low: 'b-green', medium: 'b-amber', high: 'b-red' }
+
+/** Live sea conditions sampled along the selected route (Open-Meteo, no key) and the weather delay estimate. */
+function LiveRouteWeather({ route, speed }) {
+  const [w, setW] = useState(null)
+  const [err, setErr] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const { GRID, AXIS, TOOLTIP, LEGEND, SERIES } = useChartTheme()
+  const key = route ? `${route.name}|${route.path.length}|${speed}` : ''
+  useEffect(() => {
+    if (!route) return
+    let alive = true
+    setBusy(true); setErr(null)
+    api.post('/live/route-weather', { path: route.path, speed_kn: Number(speed) || 16, samples: 20 })
+      .then((r) => { if (alive) setW(r.data) })
+      .catch((e) => { if (alive) setErr(e) })
+      .finally(() => { if (alive) setBusy(false) })
+    return () => { alive = false }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!route) return null
+  const pts = (w?.points || []).map((p) => ({ pct: Math.round(p.fraction * 100), wave: p.wave_height_m, wind: p.wind_kn, sog: p.speed_over_ground_kn }))
+  return (
+    <Card title="Live sea conditions along this route" icon={Waves} className="mt"
+      actions={w && <span className={`badge ${RISK_TEXT[w.risk] || 'b-gray'}`}>weather risk: {w.risk}</span>}>
+      {busy && !w ? <Loading label="Fetching live waves, wind and currents…" /> : err ? <ErrorBanner error={err} /> : w && (
+        <div className="stack">
+          <div className="banner banner-ok small"><Waves size={15} /><span><b>Real live data:</b> wave, wind and current conditions right now at {w.points.length} points along <b>{route.name}</b>. {w.source?.licence}.</span></div>
+          <div className="grid grid-4" style={{ gap: 10 }}>
+            <div className="stat-box"><div className="k">Highest waves</div><div className="v">{w.max_wave_m == null ? '—' : `${fmt(w.max_wave_m, 1)} m`}</div><div className="small faint">{w.worst_sea}</div></div>
+            <div className="stat-box"><div className="k">Strongest wind</div><div className="v">{w.max_wind_kn == null ? '—' : `${fmt(w.max_wind_kn, 0)} kn`}</div></div>
+            <div className="stat-box"><div className="k">Calm-water time</div><div className="v">{fmt(w.calm_water_hours / 24, 1)} d</div></div>
+            <div className="stat-box"><div className="k">Weather effect (est.)</div><div className="v" style={{ color: w.weather_delay_h > 0 ? 'var(--warn)' : 'var(--success)' }}>{w.weather_delay_h >= 0 ? '+' : ''}{fmt(w.weather_delay_h, 1)} h</div><div className="small faint">{w.weather_delay_h > 0.05 ? 'slower: waves / head currents' : w.weather_delay_h < -0.05 ? 'faster: following currents' : 'no effect'}</div></div>
+          </div>
+          <ResponsiveContainer width="100%" height={220}>
+            <LineChart data={pts} margin={{ top: 6, right: 6, left: -12, bottom: 0 }}>
+              <CartesianGrid {...GRID} />
+              <XAxis dataKey="pct" {...AXIS} unit="%" />
+              <YAxis yAxisId="l" {...AXIS} axisLine={false} unit=" m" />
+              <YAxis yAxisId="r" orientation="right" {...AXIS} axisLine={false} unit=" kn" />
+              <Tooltip {...TOOLTIP} formatter={(v, n) => [v == null ? '—' : fmt(v, 1), n]} labelFormatter={(l) => `${l}% of the voyage`} />
+              <Legend {...LEGEND} />
+              <Line yAxisId="l" type="monotone" dataKey="wave" name="Wave height (m)" stroke={SERIES.accent} strokeWidth={2} dot={false} connectNulls />
+              <Line yAxisId="r" type="monotone" dataKey="wind" name="Wind (kn)" stroke={SERIES.violet} strokeWidth={2} dot={false} connectNulls />
+              <Line yAxisId="r" type="monotone" dataKey="sog" name="Speed over ground (kn)" stroke={SERIES.emerald} strokeWidth={2} dot={false} strokeDasharray="5 4" />
+            </LineChart>
+          </ResponsiveContainer>
+          <div className="small muted">{w.method}</div>
+        </div>
+      )}
+    </Card>
+  )
+}
 
 function VoyageTab({ ports }) {
   const [f, setF] = useState({ origin: 'CNSHA', destination: 'NLRTM', vessel_type: 'container', teu_capacity: 14000, speed_kn: 16, objective: 'balanced', avoid: [] })
@@ -158,6 +211,7 @@ function VoyageTab({ ports }) {
           </Card>
         </div>
       )}
+      {routes.length > 0 && <LiveRouteWeather route={routes[sel]} speed={f.speed_kn} />}
     </>
   )
 }

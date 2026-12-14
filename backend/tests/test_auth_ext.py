@@ -4,6 +4,7 @@ import uuid
 import pytest
 
 from tests.conftest import shipment_payload
+from tests.conftest import admin_auth
 
 
 def _uid() -> str:
@@ -127,7 +128,7 @@ def test_new_shipper_full_ebl_lifecycle(client, carrier_headers):
     assert t.status_code == 200, t.text
     assert t.json()["from_holder"] == org
 
-    v = client.get(f"/api/shipments/{sid}/verify").json()
+    v = client.get(f"/api/shipments/{sid}/verify", headers=admin_auth(client)).json()
     assert v["valid"] is True, v["mismatches"]
 
 

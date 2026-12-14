@@ -55,6 +55,12 @@ def reposition_execute(body: RepositionIn, db: Session = Depends(get_db),
         raise HTTPException(400, str(e))
 
 
+@router.get("/inventory/real-empties", tags=["inventory"])
+def real_empties(months: int = Query(36, ge=12, le=120)):
+    """REAL monthly empty-container flows at Los Angeles and Long Beach (public port statistics)."""
+    return inv.real_empty_flows(months)
+
+
 @router.get("/inventory/{port_code}", tags=["inventory"])
 def inventory_port(port_code: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     try:

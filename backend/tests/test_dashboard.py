@@ -3,6 +3,7 @@ import re
 from datetime import datetime
 
 import pytest
+from tests.conftest import admin_auth
 
 ISO_Z = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$")
 
@@ -25,7 +26,7 @@ def test_kpis_shape(client):
 def test_kpi_counts_consistent_with_lists(client):
     k = client.get("/api/dashboard/kpis").json()
     vessels = client.get("/api/vessels").json()
-    ships = client.get("/api/shipments").json()
+    ships = client.get("/api/shipments", headers=admin_auth(client)).json()
     assert k["total_vessels"] == len(vessels)
     assert k["ebls_issued"] == sum(1 for s in ships if s["token_id"])
     assert k["shipments_in_transit"] == sum(1 for s in ships if s["status"] != "delivered")
@@ -49,7 +50,7 @@ def test_reefer_temperature_excursion_alert(client):
     assert temp, "seed injects reefer power-failure excursions"
     for a in temp:
         assert a["severity"] == "high" and a["shipment_id"] is not None
-        d = client.get(f"/api/shipments/{a['shipment_id']}").json()
+        d = client.get(f"/api/shipments/{a['shipment_id']}", headers=admin_auth(client)).json()
         assert d["cargo_type"] == "reefer" and d["temperature"]
         assert max(abs(t["temp_c"] - d["temp_setpoint_c"]) for t in d["temperature"]) > 2.5
 
@@ -100,6 +101,6 @@ def test_ports_shape(client):
 
 
 @pytest.mark.parametrize("path", ["/api/dashboard/kpis", "/api/alerts", "/api/vessels", "/api/ports",
-                                  "/api/shipments", "/api/blockchain/status"])
+                                  "/api/blockchain/status"])
 def test_read_endpoints_are_public(client, path):
     assert client.get(path).status_code == 200

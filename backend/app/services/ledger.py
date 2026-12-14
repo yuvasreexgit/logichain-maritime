@@ -255,6 +255,17 @@ def _deploy(w3: Web3) -> tuple[str, list]:
     return address, art["abi"]
 
 
+def _contract_changed(onchain_code: bytes) -> bool:
+    """True when the compiled contract differs from the deployed one (e.g. after a fix to EBLRegistry.sol):
+    then a fresh contract is deployed and shipments are re-anchored to it by resync()."""
+    try:
+        art = json.loads(ARTIFACT.read_text())
+        compiled = bytes.fromhex(art["deployedBytecode"].removeprefix("0x"))
+        return bool(compiled) and compiled != bytes(onchain_code)
+    except Exception:
+        return False
+
+
 def _try_ethereum() -> EthereumLedger | None:
     try:
         w3 = Web3(Web3.HTTPProvider(config.ETH_RPC_URL, request_kwargs={"timeout": 4}))
@@ -263,7 +274,8 @@ def _try_ethereum() -> EthereumLedger | None:
         address, abi = None, None
         if config.DEPLOYMENT_FILE.exists():
             dep = json.loads(config.DEPLOYMENT_FILE.read_text())
-            if w3.eth.get_code(dep["address"]) not in (b"", b"\x00"):
+            code = w3.eth.get_code(dep["address"])
+            if code not in (b"", b"\x00") and not _contract_changed(code):
                 address, abi = Web3.to_checksum_address(dep["address"]), dep["abi"]
         if address is None:
             if not ARTIFACT.exists():

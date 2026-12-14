@@ -5,17 +5,18 @@ from datetime import datetime, timezone
 import pytest
 
 from tests.conftest import shipment_payload
+from tests.conftest import admin_auth
 
 EBL_RE = re.compile(r"^LCAI-EBL-(\d{4})-(\d{4,})$")
 HASH_RE = re.compile(r"^0x[0-9a-f]{64}$")
 
 
 def test_seeded_shipments_present_and_verify(client):
-    ships = client.get("/api/shipments").json()
+    ships = client.get("/api/shipments", headers=admin_auth(client)).json()
     assert len(ships) >= 5
     for s in ships[-5:]:  # oldest = seeded ones
         assert EBL_RE.match(s["ebl_number"])
-        v = client.get(f"/api/shipments/{s['id']}/verify").json()
+        v = client.get(f"/api/shipments/{s['id']}/verify", headers=admin_auth(client)).json()
         assert v["valid"] is True, v["mismatches"]
 
 
@@ -68,11 +69,11 @@ def test_reefer_keeps_setpoint(new_shipment):
 
 def test_get_shipment_detail_and_404(client, new_shipment):
     s = new_shipment()
-    d = client.get(f"/api/shipments/{s['id']}").json()
+    d = client.get(f"/api/shipments/{s['id']}", headers=admin_auth(client)).json()
     assert d["ebl_number"] == s["ebl_number"]
     assert d["events"] == [] and d["transfers"] == [] and d["temperature"] == []
-    assert client.get("/api/shipments/999999").status_code == 404
-    assert client.get("/api/shipments/999999/verify").status_code == 404
+    assert client.get("/api/shipments/999999", headers=admin_auth(client)).status_code == 404
+    assert client.get("/api/shipments/999999/verify", headers=admin_auth(client)).status_code == 404
 
 
 def test_add_events_updates_status_and_stays_valid(client, new_shipment, carrier_headers, port_headers):
@@ -90,11 +91,11 @@ def test_add_events_updates_status_and_stays_valid(client, new_shipment, carrier
     assert r2.status_code == 200
     assert r2.json()["block_number"] > e["block_number"]
 
-    d = client.get(f"/api/shipments/{sid}").json()
+    d = client.get(f"/api/shipments/{sid}", headers=admin_auth(client)).json()
     assert d["status"] == "loaded"
     assert [x["event_type"] for x in d["events"]] == ["gate_in", "loaded"]
 
-    v = client.get(f"/api/shipments/{sid}/verify").json()
+    v = client.get(f"/api/shipments/{sid}/verify", headers=admin_auth(client)).json()
     assert v["valid"] is True, v["mismatches"]
     assert v["events_checked"] == 2 and v["events_valid"] == 2
 
@@ -139,7 +140,7 @@ def test_transfer_title_chain(client, new_shipment, shipper_headers, consignee_h
     r = client.post(f"{url}/transfer", headers=consignee_headers, json={"to_holder": "Meridian Trade Bank"})
     assert r.status_code == 200
 
-    d = client.get(url).json()
+    d = client.get(url, headers=admin_auth(client)).json()
     assert d["current_holder"] == "Meridian Trade Bank"
     assert [(x["from_holder"], x["to_holder"]) for x in d["transfers"]] == [
         ("Konkan Exports Ltd", "Maasvlakte Imports BV"), ("Maasvlakte Imports BV", "Meridian Trade Bank")]
@@ -152,7 +153,7 @@ def test_non_holder_transfer_forbidden(client, new_shipment, tokens, role):
     r = client.post(f"/api/shipments/{s['id']}/transfer", headers=tokens[role],
                     json={"to_holder": "Meridian Trade Bank"})
     assert r.status_code == 403
-    assert client.get(f"/api/shipments/{s['id']}").json()["current_holder"] == "Konkan Exports Ltd"
+    assert client.get(f"/api/shipments/{s['id']}", headers=admin_auth(client)).json()["current_holder"] == "Konkan Exports Ltd"
 
 
 def test_admin_can_transfer_any_title(client, new_shipment, admin_headers):
@@ -174,11 +175,11 @@ def test_tamper_detected_and_restore(client, new_shipment, admin_headers, carrie
     sid = s["id"]
     client.post(f"/api/shipments/{sid}/events", headers=carrier_headers,
                 json={"event_type": "loaded", "location": "Nhava Sheva (JNPT)"})
-    assert client.get(f"/api/shipments/{sid}/verify").json()["valid"] is True
+    assert client.get(f"/api/shipments/{sid}/verify", headers=admin_auth(client)).json()["valid"] is True
 
     t = client.post(f"/api/demo/tamper/{sid}", headers=admin_headers).json()
     assert t["tampered"] is True and t["new_value"] == pytest.approx(16.0)
-    v = client.get(f"/api/shipments/{sid}/verify").json()
+    v = client.get(f"/api/shipments/{sid}/verify", headers=admin_auth(client)).json()
     assert v["valid"] is False
     assert v["doc_hash_match"] is False
     assert v["computed_doc_hash"] != v["onchain_doc_hash"]
@@ -187,7 +188,7 @@ def test_tamper_detected_and_restore(client, new_shipment, admin_headers, carrie
 
     r = client.post(f"/api/demo/restore/{sid}", headers=admin_headers).json()
     assert r["restored"] is True and r["valid"] is True
-    assert client.get(f"/api/shipments/{sid}/verify").json()["valid"] is True
+    assert client.get(f"/api/shipments/{sid}/verify", headers=admin_auth(client)).json()["valid"] is True
 
 
 def test_restore_round_trips_arbitrary_weight(client, new_shipment, admin_headers):
@@ -200,7 +201,7 @@ def test_restore_round_trips_arbitrary_weight(client, new_shipment, admin_header
 
 def test_shipment_list_newest_first(client, new_shipment):
     s = new_shipment()
-    ships = client.get("/api/shipments").json()
+    ships = client.get("/api/shipments", headers=admin_auth(client)).json()
     assert ships[0]["id"] == s["id"]
     ids = [x["id"] for x in ships]
     assert ids == sorted(ids, reverse=True)

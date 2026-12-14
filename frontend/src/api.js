@@ -56,7 +56,7 @@ export function isOffline(err) {
 
 export function errorMessage(err) {
   if (!err) return ''
-  if (isOffline(err)) return 'Backend offline — start it with start-backend'
+  if (isOffline(err)) return 'Backend offline — start it with: cd backend, then uv run task dev'
   const d = err.response?.data?.detail
   if (typeof d === 'string') return d
   if (Array.isArray(d)) return d.map((x) => x.msg || JSON.stringify(x)).join('; ')

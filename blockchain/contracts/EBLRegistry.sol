@@ -64,6 +64,7 @@ contract EBLRegistry {
     error DuplicateEbl();
     error EblClosed();
     error InvalidStatus();
+    error ZeroAddress();
 
     modifier onlyAdmin() {
         if (msg.sender != admin) revert NotAdmin();
@@ -116,6 +117,9 @@ contract EBLRegistry {
         returns (uint256 index)
     {
         if (status > DELIVERED) revert InvalidStatus();
+        // Custody only moves forward; the one exception is leaving a transshipment port (4 -> 3).
+        uint8 cur = _ebls[tokenId].status;
+        if (status < cur && !(cur == TRANSSHIPMENT && status == IN_TRANSIT)) revert InvalidStatus();
         _custody[tokenId].push(CustodyEvent(status, dataHash, msg.sender, uint64(block.timestamp), location));
         _ebls[tokenId].status = status;
         index = _custody[tokenId].length - 1;
@@ -125,6 +129,7 @@ contract EBLRegistry {
     function transferTitle(uint256 tokenId, address to) external live(tokenId) {
         Ebl storage e = _ebls[tokenId];
         if (msg.sender != e.holder && msg.sender != admin) revert NotHolder();
+        if (to == address(0)) revert ZeroAddress();   // title sent to 0x0 would be lost forever
         address from = e.holder;
         e.holder = to;
         emit TitleTransferred(tokenId, from, to);

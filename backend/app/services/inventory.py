@@ -601,3 +601,33 @@ def recent_moves(db: Session, limit: int = 50) -> list[dict]:
     rows = db.scalars(select(EquipmentMove).where(EquipmentMove.status == "executed")
                       .order_by(EquipmentMove.id.desc()).limit(limit)).all()
     return [move_out(m) for m in rows]
+
+
+# --------------------------------------------------------------------------- REAL empty-container flows
+def real_empty_flows(months: int = 36) -> dict:
+    """Real monthly empty-container flows at the San Pedro Bay ports (public port statistics, see
+    ml/port_stats.py). Shows the real-world imbalance this module optimises: boxes arrive FULL from Asia
+    (loaded imports) but most leave EMPTY (empty exports), because US exports are much smaller."""
+    from ml.port_stats import PORT_NAMES, SOURCES, load
+
+    df = load()
+    out = []
+    for port, g in df.groupby("port"):
+        g = g.sort_values(["year", "month"])
+        last12 = g.tail(12)
+        li, le = float(last12.loaded_imports.sum()), float(last12.loaded_exports.sum())
+        ee, ei = float(last12.empty_exports.sum()), float(last12.empty_imports.sum())
+        out.append({
+            "port": port, "name": PORT_NAMES[port], "source": SOURCES[port],
+            "last_month": g.month_start.iloc[-1],
+            "last12": {
+                "loaded_imports_teu": round(li), "loaded_exports_teu": round(le),
+                "empty_exports_teu": round(ee), "empty_imports_teu": round(ei),
+                "empty_share_of_exports": round(ee / (ee + le), 4) if ee + le else None,
+                "imbalance_teu": round(li - le),
+            },
+            "monthly": [{"month": r.month_start, "loaded_imports": round(r.loaded_imports),
+                         "loaded_exports": round(r.loaded_exports), "empty_exports": round(r.empty_exports),
+                         "empty_imports": round(r.empty_imports)} for r in g.tail(months).itertuples()],
+        })
+    return {"kind": "real", "ports": out}

@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
-import { Brain, Clock, Gauge, Sparkles, CalendarClock, RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { Brain, Clock, Gauge, Sparkles, CalendarClock, RotateCcw, SlidersHorizontal, CloudSun, FlaskConical } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell, ReferenceLine } from 'recharts'
 import api from '../api'
 import { useFetch, fmt, fmtDate, RISK_COLORS } from '../utils'
 import { Card, ErrorBanner, Loading, Empty, RiskBadge, PortSelect } from '../components/ui'
 import { useChartTheme } from '../chartTheme'
 import RealValidation from '../components/RealValidation'
+import RealReplay from '../components/RealReplay'
 import '../insights.css'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -52,7 +53,7 @@ function Slider({ label, value, onChange, hint, auto, onAuto }) {
   )
 }
 
-export default function Predict() {
+function ScenarioModel() {
   const ports = useFetch('/ports')
   const info = useFetch('/predict/model-info')
   const { GRID, AXIS, BAR_TOOLTIP, REF_LINE, SERIES, axisTick } = useChartTheme()
@@ -122,11 +123,11 @@ export default function Predict() {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Delay & ETA predictor</h1>
-          <p>XGBoost model trained on 24,000 simulated voyages that model real AIS, weather and port-congestion delay drivers, with per-factor (SHAP) explanations, and validated on real AIS ship-tracking data (bottom of page).</p>
-        </div>
+      <div className="banner" style={{ marginBottom: 14 }}>
+        <FlaskConical size={16} />
+        <span><b>Scenario model (what-if planning).</b> Trained on {fmt(info.data?.trained_on || 19200)} <b>simulated</b> ocean voyages whose delays follow published drivers
+          (port congestion, monsoon, winter storms, canal queues, Red Sea). Use it to compare scenarios; its accuracy on real ocean voyages is not measured.
+          The accuracy claims of this project come from the <b>real-data model</b> tab. Weather comes from the <b>live Open-Meteo forecast</b> along the route when departure is within 14 days.</span>
       </div>
       <ErrorBanner error={ports.error || info.error} onRetry={() => { ports.reload(); info.reload() }} />
 
@@ -171,7 +172,7 @@ export default function Predict() {
                 <span className="range-val">{fmt(f.speed_kn, 1)} kn</span>
               </div>
             </div>
-            <Slider label="Weather severity" value={f.weather_severity} onChange={set('weather_severity')} auto={auto.weather_severity} onAuto={(v) => setAuto({ ...auto, weather_severity: v })} hint="Auto = seasonal estimate for the route" />
+            <Slider label="Weather severity" value={f.weather_severity} onChange={set('weather_severity')} auto={auto.weather_severity} onAuto={(v) => setAuto({ ...auto, weather_severity: v })} hint="Auto = live wave forecast along the route (departure within 14 days), otherwise the seasonal average" />
             <Slider label="Origin port congestion" value={f.origin_congestion} onChange={set('origin_congestion')} auto={auto.origin_congestion} onAuto={(v) => setAuto({ ...auto, origin_congestion: v })} />
             <Slider label="Destination port congestion" value={f.dest_congestion} onChange={set('dest_congestion')} auto={auto.dest_congestion} onAuto={(v) => setAuto({ ...auto, dest_congestion: v })} hint="Auto = live congestion index from port data" />
             {baseline && <div className="hint ins-whatif-hint"><SlidersHorizontal size={13} /> What-if mode: weather, congestion, speed and date changes re-predict automatically.</div>}
@@ -221,6 +222,20 @@ export default function Predict() {
                   <div className="stat-box row" style={{ gap: 12 }}><CalendarClock size={20} style={{ color: 'var(--text-3)' }} strokeWidth={1.6} /><div><div className="k">ETA scheduled</div><div className="v">{fmtDate(res.eta_scheduled)}</div></div></div>
                   <div className="stat-box row" style={{ gap: 12 }}><CalendarClock size={20} style={{ color: RISK_COLORS[res.delay_risk] }} strokeWidth={1.6} /><div><div className="k">ETA predicted (AI)</div><div className="v" style={{ color: RISK_COLORS[res.delay_risk] }}>{fmtDate(res.eta_predicted)}</div>{hasIv && <div className="small muted">likely {fmtDate(res.eta_interval_low)} – {fmtDate(res.eta_interval_high)}</div>}</div></div>
                 </div>
+                {res.inputs_used && (
+                  <div className="stat-box row" style={{ gap: 12, alignItems: 'flex-start' }}>
+                    <CloudSun size={20} style={{ color: 'var(--text-3)', flexShrink: 0 }} strokeWidth={1.6} />
+                    <div>
+                      <div className="k">Weather input: {fmt(res.inputs_used.weather_severity * 100, 0)}% severity · {res.inputs_used.weather_source}</div>
+                      {res.inputs_used.live_weather && (
+                        <div className="small muted">
+                          Forecast along the route: highest waves {fmt(res.inputs_used.live_weather.max_wave_m, 1)} m ({res.inputs_used.live_weather.worst_sea}),
+                          mean {fmt(res.inputs_used.live_weather.mean_wave_m, 1)} m, strongest wind {fmt(res.inputs_used.live_weather.max_wind_kn, 0)} kn.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {contrib.length > 0 && (
                   <div>
                     <div className="label" style={{ marginBottom: 6 }}>Why? — contribution of each factor (hours)</div>
@@ -242,7 +257,7 @@ export default function Predict() {
             )}
           </Card>
 
-          <Card title="Model performance" icon={Brain} actions={info.data && <span className="badge b-violet">{info.data.model}</span>}>
+          <Card title="Scenario model fit (on its own simulated test set)" icon={Brain} actions={info.data && <span className="badge b-violet">{info.data.model}</span>}>
             {info.loading && !info.data ? <Loading /> : !info.data ? <Empty>Model info unavailable</Empty> : (
               <div className="grid grid-2" style={{ alignItems: 'start' }}>
                 <div className="stack" style={{ gap: 10 }}>
@@ -284,7 +299,29 @@ export default function Predict() {
           </Card>
         </div>
       </div>
-      <div style={{ marginTop: 18 }}><RealValidation /></div>
+    </>
+  )
+}
+
+export default function Predict() {
+  const [mode, setMode] = useState('real')
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Delay & ETA prediction</h1>
+          <p>{mode === 'real'
+            ? 'XGBoost trained and tested on REAL AIS ship-tracking data: predicts the hours until a ship really arrives, compared with two baselines.'
+            : 'What-if planner for ocean voyages: XGBoost scenario model with per-factor explanations, conformal ranges and live route weather.'}</p>
+        </div>
+        <div className="tabs">
+          <button className={`tab ${mode === 'real' ? 'active' : ''}`} onClick={() => setMode('real')}>Real-data ETA model</button>
+          <button className={`tab ${mode === 'scenario' ? 'active' : ''}`} onClick={() => setMode('scenario')}>Ocean voyage scenarios</button>
+        </div>
+      </div>
+      {mode === 'real'
+        ? <div className="stack" style={{ gap: 18 }}><RealValidation /><RealReplay /></div>
+        : <ScenarioModel />}
     </>
   )
 }

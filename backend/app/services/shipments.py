@@ -45,12 +45,23 @@ def create_shipment(db: Session, *, shipper: str, container_no: str, cargo: str,
     return s
 
 
+def status_move_allowed(current: str | None, new: str) -> bool:
+    """Custody status only moves forward (same as the smart contract). One exception: a ship leaves a
+    transshipment port and is in transit again."""
+    if current not in SHIPMENT_STATUSES:
+        return True
+    a, b = SHIPMENT_STATUSES.index(current), SHIPMENT_STATUSES.index(new)
+    return b >= a or (current == "transshipment" and new == "in_transit")
+
+
 def add_event(db: Session, s: Shipment, *, event_type: str, location: str, actor: str, notes: str = "",
               timestamp: datetime | None = None, anchor: bool = True) -> CustodyEvent:
     if event_type not in SHIPMENT_STATUSES:
         raise ValueError(f"event_type must be one of {SHIPMENT_STATUSES}")
     if s.status == "delivered":
         raise ValueError("Shipment already delivered — eBL is closed")
+    if not status_move_allowed(s.status, event_type):
+        raise ValueError(f"Status cannot go back from {s.status} to {event_type}")
     e = CustodyEvent(shipment_id=s.id, event_type=event_type, location=location, actor=actor, notes=notes or "",
                      timestamp=(timestamp or datetime.now(timezone.utc)).replace(microsecond=0))
     db.add(e)

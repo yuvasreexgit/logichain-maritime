@@ -8,12 +8,14 @@ LogiChain AI brings these capabilities together in one platform:
 
 | Module | What it does | Technique |
 |---|---|---|
-| **AI Delay & ETA prediction** | Predicts each vessel's arrival delay and explains *why* (weather, congestion, routing, season…). **Validated on real AIS ship-tracking data** (see below) | XGBoost regressor + SHAP contributions |
+| **AI ETA prediction (real data)** | XGBoost trained and tested on **real AIS ship-tracking data** (Danish Maritime Authority): predicts hours to arrival, beats distance ÷ speed and the ships' own ETAs; *Replay a real arrival* shows it on unseen test days | XGBoost, time-based split, 2 baselines |
+| **Ocean voyage scenarios** | What-if delay planner on **simulated** voyages (labelled as such), with per-factor explanations, 80% conformal ranges and **live Open-Meteo route weather** as input | XGBoost + SHAP contributions + split conformal |
 | **Voyage route optimization** | Generates real sea-lane alternatives (Suez vs Cape vs Panama), scores them on time, cost, CO₂ and risk; slow-steaming trade-off; multi-port rotation | `searoute` maritime network + Admiralty cubic fuel law + IMO CO₂ factor + Google OR-Tools (TSP) |
 | **Container demand forecasting** | Weekly TEU demand per trade lane with confidence bands and capacity recommendations | XGBoost on lag/seasonality features, recursive multi-step forecast |
 | **Container inventory & repositioning** | Empty-container stock per port and type (20′ dry, 40′ HC, 40′ reefer), safety stock at a 95% service level, shortage/surplus alerts, and the cheapest plan to move empties (or lease boxes) from surplus to deficit ports | Inventory theory (safety stock, reorder point) + min-cost transportation LP solved with Google OR-Tools (GLOP), compared against a greedy baseline |
 | **Blockchain eBL & traceability** | Electronic Bill of Lading as a token; tamper-evident custody trail; title transfer (shipper → bank → consignee); verification | Solidity smart contract on Ethereum (Hardhat), web3.py |
 | **Live operations dashboard** | Live vessel map, port congestion, alerts (delay, weather, reefer temperature excursions), KPIs | React, Leaflet, Recharts |
+| **Live real-world data** | Real ships live on the map (open AIS feed), live waves / wind / currents where each ship is, and the live weather effect along any optimized route | Fintraffic Digitraffic AIS + Open-Meteo Marine API (both free, no key), cached server-side |
 | **Accounts & sign-in** | Email sign-up with roles, email/username login, Google sign-in | JWT, bcrypt, Google Identity Services (ID token verified server-side) |
 
 ---
@@ -50,16 +52,30 @@ Transshipment → Port of Discharge → Customs → Consignee, with every hand-o
 
 ## Quick start (Windows)
 
-Prerequisites: **Python 3.12** (`py -3.12`), **Node.js 18+**.
+Prerequisites: **Python 3.12**, **[uv](https://docs.astral.sh/uv/)** (`pip install uv`), **Node.js 18+**.
 
-Double-click **`start-all.cmd`**. It opens three windows (blockchain node, backend, frontend) and then the browser at
-http://localhost:5173. Or start them individually:
+Open three terminals (e.g. in VS Code) from the project folder and run one part in each:
 
-| Step | Command | URL |
+| Step | Commands | URL |
 |---|---|---|
-| 1. Blockchain node *(optional)* | `start-chain.cmd` | http://127.0.0.1:8545 |
-| 2. Backend API | `start-backend.cmd` | http://localhost:8000/docs |
-| 3. Frontend | `start-frontend.cmd` | http://localhost:5173 |
+| 1. Blockchain node *(optional, start first)* | `cd blockchain` → `npm install` (first time) → `npx hardhat node` | http://127.0.0.1:8545 |
+| 2. Backend API | `cd backend` → `uv sync` (first time / after dependency changes) → `uv run task dev` | http://localhost:8000/docs |
+| 3. Frontend | `cd frontend` → `npm install` (first time) → `npm run dev` | http://localhost:5173 |
+
+The backend is a Python project described by **`backend/pyproject.toml`** and managed with **uv**:
+
+| Command (inside `backend`) | What it does |
+|---|---|
+| `uv sync` | Creates `.venv` and installs the exact locked dependencies from `uv.lock` |
+| `uv sync --extra ocean` | Also installs the Copernicus Marine ocean-data tools |
+| `uv run task dev` | Runs the API with uvicorn and auto-reload (`uvicorn app.main:app --reload`) |
+| `uv run task start` | Runs the API without auto-reload |
+| `uv run task test` | Runs the backend test suite |
+| `uv run task train` | Retrains the delay-prediction model |
+| `uv run task ports` | Rebuilds the cleaned real port-volume table |
+| `uv run task --list` | Lists all tasks |
+
+Settings are read from **`backend/.env`** (copy `backend/.env.example`). In VS Code you can also press **F5 → "Backend: uvicorn (FastAPI)"**.
 
 * The first backend start trains the delay model if it isn't present (~1 min) and seeds demo data.
 * If the Hardhat node is running, the backend **auto-deploys the contract** and writes real Ethereum transactions
@@ -72,8 +88,7 @@ http://localhost:5173. Or start them individually:
 ### Google sign-in (optional)
 1. In Google Cloud Console, open **APIs & Services → OAuth consent screen**. Choose *External*, add an app name and support email, and add yourself as a test user.
 2. Open **Credentials → Create credentials → OAuth client ID**, choose **Web application**, and add the authorized JavaScript origin `http://localhost:5173`. No redirect URI is needed.
-3. Copy the client ID (`xxxx.apps.googleusercontent.com`) and set it before starting the backend:
-   `set GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com` (cmd) or `$env:GOOGLE_CLIENT_ID="xxxx..."` (PowerShell).
+3. Copy the client ID (`xxxx.apps.googleusercontent.com`) into `backend/.env` as `GOOGLE_CLIENT_ID=xxxx.apps.googleusercontent.com`.
 4. Restart the backend. The login page now shows Google's own *Continue with Google* button. First-time Google users join as *shipper*.
 
 Without a client ID, the Google button explains that it isn't configured yet. Facebook and Apple are shown as *coming soon*.
@@ -81,22 +96,23 @@ Without a client ID, the Google button explains that it isn't configured yet. Fa
 ### Tests
 ```powershell
 cd backend
-.venv\Scripts\python -m pytest            # backend test suite (simulated chain, temporary DB)
-cd ..lockchain
+uv run task test                          # backend test suite (simulated chain, temporary DB)
+cd ..\blockchain
 npx hardhat test                          # smart-contract tests
 ```
 
 ### Manual setup
 ```powershell
+pip install uv                                # once per computer
 cd backend
-py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m ml.train_eta          # optional: retrain the delay model
-.venv\Scripts\python -m uvicorn app.main:app --port 8000
+uv sync                                       # .venv + all dependencies (exact versions from uv.lock)
+copy .env.example .env                        # settings (Google client ID, JWT secret, chain mode)
+uv run task train                             # optional: retrain the delay model
+uv run task dev                               # API on http://localhost:8000 with auto-reload
 
 cd ..\blockchain
 npm install
-npx hardhat test                              # 5 smart-contract tests
+npx hardhat test                              # 7 smart-contract tests
 npx hardhat node                              # separate window
 
 cd ..\frontend
@@ -105,8 +121,8 @@ npm run dev
 ```
 
 ### PostgreSQL
-SQLite is the default (zero setup). For PostgreSQL: `pip install psycopg2-binary` and set
-`DATABASE_URL=postgresql+psycopg2://user:pass@localhost:5432/logichain` before starting the backend.
+SQLite is the default (zero setup). For PostgreSQL: `pip install -e ".[postgres]"` and set
+`DATABASE_URL=postgresql+psycopg2://user:pass@localhost:5432/logichain` in `backend/.env`.
 
 ---
 

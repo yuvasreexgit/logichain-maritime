@@ -36,6 +36,8 @@ def _load():
 def model_info() -> dict:
     _load()
     out = {k: _meta[k] for k in ("model", "trained_on", "metrics", "feature_importance", "trained_at")}
+    out["data"] = "simulated voyages (ml/synth.py)"
+    out["note"] = MODEL_NOTE
     iv = _meta.get("intervals")
     if iv:
         lvl = iv["levels"][str(iv["default_level"])]
@@ -76,6 +78,36 @@ def seasonal_weather(month: int, origin: str, destination: str) -> float:
     return round(min(w, 0.95), 2)
 
 
+MODEL_NOTE = ("Scenario model: trained on simulated voyages whose delays follow published drivers (port congestion, "
+              "monsoon, winter storms, canal queues, Red Sea). Use it for what-if planning; its accuracy on real "
+              "ocean voyages is not measured. The real-data model is the Danish AIS ETA model.")
+LIVE_WEATHER_DAYS = 14  # Open-Meteo marine forecasts reach about 16 days ahead
+
+
+def weather_severity_from_waves(max_wave_m: float) -> float:
+    """Map the worst forecast wave height on the route to the model's 0-1 weather-severity scale.
+    0.1 = calm (< 0.7 m) ... 0.95 = very rough (>= 6.65 m); linear in between (max_wave / 7)."""
+    return round(min(0.95, max(0.1, max_wave_m / 7.0)), 2)
+
+
+def live_route_weather(path, dep: date, speed_kn: float) -> dict | None:
+    """Live wave/wind forecast along the route when the departure is inside the forecast window."""
+    from ..config import LIVE_DATA
+    days = (dep - datetime.now(timezone.utc).date()).days
+    if not LIVE_DATA or not (0 <= days <= LIVE_WEATHER_DAYS):
+        return None
+    try:
+        from . import live_data
+        w = live_data.route_weather([list(p) for p in path], speed_kn, 16)
+    except Exception:  # network down / feed error: fall back to the seasonal average
+        return None
+    if w.get("max_wave_m") is None:
+        return None
+    return {"severity": weather_severity_from_waves(w["max_wave_m"]), "max_wave_m": w["max_wave_m"],
+            "mean_wave_m": w.get("mean_wave_m"), "max_wind_kn": w.get("max_wind_kn"), "worst_sea": w.get("worst_sea"),
+            "weather_delay_h": w.get("weather_delay_h"), "source": "Open-Meteo Marine + Forecast API"}
+
+
 def predict(origin: str, destination: str, vessel_type: str = "container", teu_capacity: int = 8000,
             vessel_age_years: int = 8, departure_date: str | date | None = None, speed_kn: float = 17.0,
             weather_severity: float | None = None, origin_congestion: float | None = None,
@@ -101,7 +133,15 @@ def predict(origin: str, destination: str, vessel_type: str = "container", teu_c
     red_sea = "babalmandab" in r["passages"]
     oc = PORT_INDEX[origin][5] if origin_congestion is None else origin_congestion
     dc = PORT_INDEX[destination][5] if dest_congestion is None else dest_congestion
-    ws = seasonal_weather(dep.month, origin, destination) if weather_severity is None else weather_severity
+    live_wx = None
+    if weather_severity is not None:
+        ws, ws_source = weather_severity, "entered by user"
+    else:
+        live_wx = live_route_weather(r["path"], dep, speed_kn)
+        if live_wx:
+            ws, ws_source = live_wx["severity"], "live forecast (Open-Meteo) along the route"
+        else:
+            ws, ws_source = seasonal_weather(dep.month, origin, destination), "seasonal average (no live forecast)"
 
     f = build_features(origin, destination, r["distance_nm"], via, red_sea, vessel_type, teu_capacity or 0,
                        vessel_age_years, speed_kn, dep.month, ws, oc, dc)
@@ -141,8 +181,9 @@ def predict(origin: str, destination: str, vessel_type: str = "container", teu_c
         "distance_nm": round(r["distance_nm"], 1),
         "route_via": via,
         "route_name": routing.route_name(r["passages"]),
-        "inputs_used": {"weather_severity": ws, "origin_congestion": round(oc, 2), "dest_congestion": round(dc, 2),
-                        "month": dep.month},
+        "inputs_used": {"weather_severity": ws, "weather_source": ws_source, "live_weather": live_wx,
+                        "origin_congestion": round(oc, 2), "dest_congestion": round(dc, 2), "month": dep.month},
+        "model_note": MODEL_NOTE,
         "contributions": contributions,
         **extra,
     }

@@ -2,6 +2,7 @@
 import pytest
 
 from app.routers import documents
+from tests.conftest import admin_auth
 
 PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
 
@@ -66,10 +67,10 @@ def test_upload_list_download_verify_tamper(client, new_shipment, shipper_header
     assert client.get(f"/api/shipments/{s['id']}/documents/{d['id']}/download").status_code == 401
 
     # appears in custody chain; overall shipment verification stays valid; status unchanged
-    full = client.get(f"/api/shipments/{s['id']}").json()
+    full = client.get(f"/api/shipments/{s['id']}", headers=admin_auth(client)).json()
     assert full["status"] == "booked"
     assert any(e["event_type"] == "document_uploaded" and d["file_hash"] in e["notes"] for e in full["events"])
-    assert client.get(f"/api/shipments/{s['id']}/verify").json()["valid"] is True
+    assert client.get(f"/api/shipments/{s['id']}/verify", headers=admin_auth(client)).json()["valid"] is True
 
     v = client.get(f"/api/shipments/{s['id']}/documents/{d['id']}/verify", headers=consignee_headers).json()
     assert v["valid"] is True and v["anchored_hash"] == d["file_hash"] == v["file_hash"]

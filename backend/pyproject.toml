@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "logichain-maritime"
+version = "1.0.0"
+description = "LogiChain AI – Maritime Edition: AI delay prediction, route and container optimisation, and a blockchain eBL registry"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi[standard]>=0.115",   # includes uvicorn[standard] and python-dotenv
+    "uvicorn>=0.30",
+    "sqlalchemy>=2.0",
+    "pydantic>=2.7",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "xgboost>=2.1",
+    "ortools>=9.10",
+    "searoute>=1.3",
+    "networkx>=3.2",
+    "web3>=7.0",
+    "python-jose[cryptography]>=3.3",
+    "passlib[bcrypt]>=1.7.4",
+    "bcrypt==4.0.1",
+    "google-auth>=2.29",
+    "requests>=2.31",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+# Copernicus Marine ocean data (waves, currents):  uv sync --extra ocean
+ocean = ["copernicusmarine>=2.0", "xarray>=2024.1", "netCDF4>=1.6"]
+# PostgreSQL instead of SQLite:  uv sync --extra postgres  (and set DATABASE_URL in .env)
+postgres = ["psycopg2-binary>=2.9"]
+
+[dependency-groups]
+# installed by `uv sync` by default
+dev = ["pytest>=8.0", "httpx>=0.27", "taskipy>=1.13"]
+
+# ---------------------------------------------------------------- tasks:  uv run task <name>
+[tool.taskipy.tasks]
+dev = { cmd = "uvicorn app.main:app --reload --host 127.0.0.1 --port 8000", help = "run the API with auto-reload (development)" }
+start = { cmd = "uvicorn app.main:app --host 127.0.0.1 --port 8000", help = "run the API without auto-reload" }
+test = { cmd = "pytest -q", help = "run the backend test suite" }
+train = { cmd = "python -m ml.train_eta", help = "retrain the delay-prediction model" }
+ports = { cmd = "python -m ml.port_stats", help = "rebuild the cleaned real port-volume table" }
+
+[tool.setuptools.packages.find]
+include = ["app*", "ml*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = ["slow: tests that take more than a few seconds (deselect with -m \"not slow\")"]
+filterwarnings = ["ignore::DeprecationWarning"]

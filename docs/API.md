@@ -128,7 +128,42 @@ Body `{ "ports": ["CNSHA","SGSIN","INNSA","AEJEA","NLRTM"], "start": "CNSHA", "r
 ---
 
 ## AI · Container demand forecasting
-### `GET /forecast/lanes` → `[{ "lane": "CNSHA-NLRTM", "origin", "destination", "label": "Shanghai → Rotterdam" }]`
+### `GET /forecast/lanes` → `[{ "lane", "kind": "real"|"simulated", "freq": "month"|"week", "label", "source", ... }]`
+Real monthly port series come first (`USLAX-TOTAL`, `USLAX-IMPORTS`, `USLAX-EMPTYOUT`, and the same for `USLGB`). The simulated weekly lanes (e.g. `CNSHA-NLRTM`) follow. For real series, `/forecast/demand?weeks=N` means **N months** (max 24). The response adds `holdout` (the last 12 real months: actual vs predicted), `metrics.baseline_mape` and `source`. Dates are in the `week` field, which holds the first day of the month.
+
+### `GET /inventory/real-empties?months=36`
+Real monthly empty and loaded container flows at Los Angeles and Long Beach, plus last-12-month totals and the share of outgoing containers that leave empty. Public; no login needed.
+
+---
+
+## Live data (real, free, no API key; public endpoints)
+Providers are cached (ships 30 s, weather 15 min). If a provider fails the last good answer is returned with `"stale": true`;
+with nothing cached the endpoint returns **503**. `LIVE_DATA=0` in `backend/.env` switches live data off (503).
+
+### `GET /live/ships?moving_only=true&limit=600&ship_type=Cargo`
+Real ships from the Fintraffic Digitraffic AIS feed (Baltic Sea). Positions older than 30 min and speeds above 50 kn are dropped.
+```json
+{ "live": true, "stale": false, "fetched_at": "…", "data_updated": "2026-12-13T10:34:24Z", "total_fresh": 594, "count": 163,
+  "ships": [{ "id": "ais-230628000", "mmsi": 230628000, "imo": 9214379, "name": "FINLANDIA", "ship_type": "Passenger",
+              "destination": "EEVAN<>FIHEL", "draught_m": 7.0, "lat": 59.642, "lon": 24.706, "speed_kn": 21.6,
+              "heading": 30, "course": 28.4, "nav_status": "Under way using engine", "updated_at": "…", "age_s": 99 }],
+  "source": { "name": "…", "url": "https://www.digitraffic.fi/en/marine-traffic/", "licence": "CC BY 4.0 …", "coverage": "…" } }
+```
+
+### `GET /live/sea-state?lat=60.1&lon=24.9`
+Live conditions from Open-Meteo, snapped to a 0.25° grid: `wave_height_m`, `wave_period_s`, `wave_direction_deg`, `swell_height_m`,
+`current_kn`, `current_direction_deg` (towards), `wind_kn`, `wind_direction_deg` (from), `sea_condition` (WMO scale), `time`, `source`.
+Values are `null` over land.
+
+### `POST /live/route-weather`
+Body: `{ "path": [[lat, lon], …] }` **or** `{ "origin": "CNSHA", "destination": "NLRTM" }`, plus `speed_kn` (5–30, default 16) and `samples` (4–40, default 16).
+Returns `distance_nm`, `calm_water_hours`, `weather_adjusted_hours`, `weather_delay_h` (negative = faster), `max_wave_m`, `mean_wave_m`,
+`max_wind_kn`, `worst_sea`, `risk` (`low` < 4 m ≤ `medium` < 6 m ≤ `high`), `points` (per sample: sea state, `bearing`, `speed_loss_pct`,
+`current_along_kn`, `speed_over_ground_kn`, `fraction`), `method`, `source`.
+
+---
+
+### (legacy shape) `GET /forecast/lanes` simulated entry: `{ "lane": "CNSHA-NLRTM", "origin", "destination", "label": "Shanghai → Rotterdam" }`
 ### `GET /forecast/demand?lane=CNSHA-NLRTM&weeks=12`
 ```json
 { "lane": "CNSHA-NLRTM", "unit": "TEU/week",

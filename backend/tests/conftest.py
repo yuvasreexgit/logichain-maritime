@@ -20,6 +20,7 @@ _TMP_DIR = Path(tempfile.mkdtemp(prefix="logichain-tests-"))
 _DB_FILE = _TMP_DIR / "test.db"
 
 os.environ["CHAIN_MODE"] = "simulated"
+os.environ["LIVE_DATA"] = "0"  # never call live web APIs from tests (test_live switches it on with fakes)
 os.environ["DATABASE_URL"] = f"sqlite:///{_DB_FILE.as_posix()}"
 os.environ.setdefault("JWT_SECRET", "test-secret")
 
@@ -109,3 +110,14 @@ def new_shipment(client, shipper_headers):
         assert r.status_code == 200, r.text
         return r.json()
     return make
+
+
+_ADMIN_AUTH: dict = {}
+
+
+def admin_auth(client) -> dict:
+    """Authorization header for read calls that need a login (cached admin token)."""
+    if not _ADMIN_AUTH:
+        r = client.post("/api/auth/login", json={"username": "admin", "password": DEMO_PASSWORD})
+        _ADMIN_AUTH["Authorization"] = f"Bearer {r.json()['access_token']}"
+    return dict(_ADMIN_AUTH)
