@@ -6,7 +6,6 @@ import { Search, ArrowLeft, ShieldCheck, ShieldAlert, Ship, Anchor, MapPin, Cloc
 import api, { errorMessage } from '../api'
 import { BrandLockup } from '../components/Ships'
 import { ThemedTiles } from '../components/WorldMap'
-import QrCode from '../components/QrCode'
 import { fmtDate, STATUS_LABELS, SHIPMENT_STATUSES } from '../utils'
 import '../features.css'
 
@@ -144,7 +143,6 @@ function Result({ ebl }) {
         </div>
         <div className="stack">
           <div className="trk-card" style={{ padding: 0, overflow: 'hidden' }}><RouteMap d={d} /></div>
-          <div className="trk-card"><QrCode eblNumber={d.ebl_number} size={112} showLink={false} /></div>
         </div>
       </div>
     </div>

@@ -47,7 +47,7 @@ Then open the **Ocean voyage scenarios** tab: Nhava Sheva → Rotterdam, departu
 → Create. Open the new shipment (it gets a number like **LCAI-EBL-2026-0025**; write it down).
 
 **Say:** "Creating the shipment issued an **electronic Bill of Lading as a token on the blockchain**. Only a Keccak-256 fingerprint of the document goes on-chain; the full details stay in our database."
-Show the **token ID / transaction hash**, and the **QR code** (anyone can scan it to track the cargo without logging in).
+Show the **token ID / transaction hash**, and the **Open public tracking page** button (anyone with the link can track the cargo without logging in).
 
 Then in **Bill of Lading document**, upload **`BL_genuine.pdf`**. **Say:** "The signed B/L PDF is fingerprinted, and that fingerprint is also recorded on the blockchain."
 

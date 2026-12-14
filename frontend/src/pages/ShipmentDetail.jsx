@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ShieldCheck, ShieldAlert, History, Send, ArrowRightLeft, Thermometer, FileText, Copy } from 'lucide-react'
+import { ArrowLeft, ShieldCheck, ShieldAlert, History, Send, ArrowRightLeft, Thermometer, FileText, Copy, ExternalLink } from 'lucide-react'
 import { ComposedChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts'
 import { useChartTheme } from '../chartTheme'
 import api from '../api'
@@ -9,7 +9,6 @@ import { useFetch, fmt, fmtDate, shortHash, STATUS_LABELS, SHIPMENT_STATUSES } f
 import { Card, ErrorBanner, Loading, StatusPill } from '../components/ui'
 import VerifyStamp from '../components/Stamp'
 import CustodyChain from '../components/CustodyChain'
-import QrCode from '../components/QrCode'
 import DocumentsCard from '../components/DocumentsCard'
 
 const EVENT_LABELS = { ...STATUS_LABELS, document_uploaded: 'B/L document anchored' }
@@ -154,7 +153,12 @@ export default function ShipmentDetail() {
               <div><div className="k">Issued</div><div className="v">{fmtDate(s.created_at)}</div></div>
               <div><div className="k">ETA (AI)</div><div className="v">{fmtDate(s.eta_predicted)}</div></div>
             </div>
-            <div className="ebl-qr"><QrCode eblNumber={s.ebl_number} size={96} /></div>
+            <div className="ebl-qr">
+              <a className="btn btn-sm" href={`/track/${encodeURIComponent(s.ebl_number)}`} target="_blank" rel="noreferrer">
+                <ExternalLink size={14} /> Open public tracking page
+              </a>
+              <span className="small muted" style={{ marginLeft: 8 }}>Anyone with this link can track the cargo without logging in.</span>
+            </div>
             {verify && <VerifyStamp key={stampN} valid={verify.valid} block={lastBlock} mismatches={verify.mismatches?.length || 0} />}
           </div>
 
